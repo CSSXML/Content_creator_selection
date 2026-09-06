@@ -1,4 +1,14 @@
 name = "counter"
-pages_build_output_dir = "dist"
+main = "server/index.js"
 compatibility_date = "2026-09-05"
-# Configure secrets in Cloudflare Pages settings. No credentials or migrations here.
+# Default: Workers Builds / `wrangler deploy`. All secrets are runtime variables.
+keep_vars = true
+
+[build]
+command = "npm run build"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

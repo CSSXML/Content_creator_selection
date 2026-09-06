@@ -1,0 +1,68 @@
+/* Shared RWD safeguards: retain readable content without hiding horizontal overflow. */
+.navigation-content { display: flex; flex-direction: column; flex: 1; }
+.menu-toggle { display: none; }
+.panel, .card-grid > *, .two-columns > *, .form-grid > *, .section-heading > *,
+.page-heading > *, .record-row > *, .rule-row > * { min-width: 0; }
+.page h1, .page h2, .note, .brand-card, .sidebar-bottom strong,
+.alert, .score-dimensions small { overflow-wrap: anywhere; }
+.table-scroll { max-width: 100%; overscroll-behavior-x: contain; }
+.table-scroll:focus-visible { outline: 3px solid #9fb86f; outline-offset: 3px; }
+.modal { max-height: 90dvh; overscroll-behavior: contain; }
+img { max-width: 100%; }
+.form-actions { flex-wrap: wrap; }
+
+@media (min-width: 801px) and (max-width: 1100px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .score-panel { grid-template-columns: 175px minmax(0, 1fr); }
+  .score-total { padding: 20px; }
+  .two-columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .page-heading { align-items: flex-start; }
+}
+
+@media (max-width: 800px) {
+  .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+  .sidebar .brand { margin: 0; width: fit-content; }
+  .menu-toggle { display: inline-flex; min-height: 44px; }
+  .navigation-content { display: none; grid-column: 1 / -1; }
+  .menu-open .navigation-content { display: flex; }
+  .sidebar nav, .sidebar nav.secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; gap: 4px; }
+  .sidebar nav a, .sidebar nav.secondary a { min-height: 44px; font-size: 13px; white-space: normal; padding: 10px; }
+  .sidebar .nav-label { display: block; margin: 15px 0 4px; }
+  .sidebar-bottom { position: static; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+  .sidebar-bottom > div { min-width: 0; }
+  .sidebar-bottom strong { white-space: normal; }
+  input, select, textarea { font-size: 16px; } /* Prevent iOS focus zoom. */
+  .filters input, .filters select { font-size: 16px; height: 44px; }
+  .button, .icon-button, button.link, .tabs button { min-height: 44px; }
+  .icon-button { min-width: 44px; }
+  .tabs { gap: 20px; overflow-x: auto; }
+  .tabs button { flex-shrink: 0; }
+  .filters > *, .filters label { flex: 1 1 130px; min-width: 0; max-width: 100%; }
+  .filters > input { flex-basis: 100%; }
+  .rule-row label { min-width: 0; }
+  .rule-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rule-row button { margin-top: 0; justify-self: start; }
+  .auth-form { min-height: calc(100dvh - 92px); }
+}
+
+@media (max-width: 480px) {
+  .page { padding: 24px 16px; }
+  .panel { padding: 18px 14px; }
+  .alert { margin: 16px; }
+  .modal-backdrop { padding: 12px; }
+  .modal { padding: 22px 16px; max-height: calc(100dvh - 24px); }
+  .form-actions { align-items: stretch; flex-direction: column; gap: 12px; }
+  .form-actions .button { width: 100%; }
+  .stats article { padding: 16px 12px; }
+  .score-dimensions { padding: 20px 16px; }
+  .weights label { grid-template-columns: minmax(0, 1fr) 70px 18px; gap: 8px; }
+  dl { grid-template-columns: minmax(0, 1fr); }
+  dd { margin-bottom: 12px; }
+  .captcha { gap: 10px; }
+  .captcha img { min-width: 0; flex: 1; max-width: 200px; }
+  .captcha button { flex-shrink: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

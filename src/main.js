@@ -25,3 +25,4 @@ router.beforeEach(async to=>{
  if(to.path.startsWith('/admin') && store.data?.profile.role!=='admin') return '/dashboard'
 })
 createApp(App).use(router).mount('#app')
+import './responsive.css'

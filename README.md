@@ -1,19 +1,26 @@
 # Counter
 
-依 `b1.md` 實作的品牌邀約管理平台：Vue 前端、Cloudflare Pages Functions 後端、Supabase Auth／PostgreSQL／Storage、Brevo API 郵件。核心評分為可解釋的規則計算，不使用 AI API。
+依 `b1.md` 實作的品牌邀約管理平台：Vue 前端、Cloudflare Workers 後端（保留 Pages 相容設定）、Supabase Auth／PostgreSQL／Storage、Brevo API 郵件。核心評分為可解釋的規則計算，不使用 AI API。
 
-## 手動同步 GitHub → Cloudflare
+## 手動同步 GitHub → Cloudflare Workers
 
-**每次更新只部署程式，不初始化、重建或清空 Supabase。** `npm run build` 僅編譯前端與 `_worker.js`，沒有資料庫連線、SQL、seed、reset 或 migration 指令。本專案不建立自動推送、GitHub Actions 或部署時資料庫作業。
+**每次更新只部署程式，不初始化、重建或清空 Supabase。** 建置僅編譯前端與後端，沒有資料庫連線、SQL、seed、reset 或 migration 指令。本專案不自動推送 GitHub。
 
-1. 本機執行 `npm ci`、`npm run check`。
-2. 自行確認變更，再手動 commit／push 到你的 GitHub repository。不要提交 `.env`、`admin.sql`、`z`、`node_modules`、`dist`；`.gitignore` 已排除它們。
-3. 在 Cloudflare **Workers & Pages → Pages → Connect to Git** 選取 repository。
-4. 建置命令：`npm run build`；輸出目錄：`dist`；根目錄：本專案根目錄；Node.js：22 或 24。
-5. Pages 的 Variables and Secrets 分別設定 Production／Preview 所需值。正式資料庫參數不要配置到測試 Preview；可留空讓 Preview 拒絕資料操作。
-6. 每次手動同步 GitHub 後，Pages 建置同一份程式。前端與 `/api` 同源，後端由 `dist/_worker.js` 部署，不需另一個 Worker 或 CORS 白名單。
+目前預設支援你正在使用的 **Workers Builds**（執行 `wrangler deploy`），設定在 `wrangler.toml`：入口 `server/index.js`、靜態資源 `dist`、`ASSETS` binding、SPA 深層路由與 `/api/*` 優先交給後端。`.assetsignore` 排除 Pages 的 `_worker.js`，避免將後端 bundle 當作公開靜態檔案。
 
-不要將 `all.sql` 或 `admin.sql` 設為 build command、啟動鉤子或自動部署工作。本次沒有推送 GitHub、部署 Cloudflare、修改正式 Supabase 或寄出郵件。
+1. 自行確認變更，再手動 commit／push 到 GitHub。不要提交 `.env`、`admin.sql`、`z`、`node_modules`、`dist`；`.gitignore` 已排除它們。
+2. Cloudflare Workers 的 Git 建置根目錄設為本專案根目錄。
+3. Build command 可留空（Wrangler 的 `[build]` 會執行 `npm run build`）；若介面已填 `npm run build` 也可使用，只會多建置一次。
+4. Deploy command：`npx wrangler deploy`（或 `npm run deploy`）。Node.js 使用 22 或 24。
+5. Worker 名稱需與 `wrangler.toml` 的 `name = "counter"` 一致；若 Cloudflare 專案使用其他名稱，將此欄改為該名稱。
+6. 在該 **Worker → Settings → Variables and Secrets** 設定下列環境變數。先前 Pages 的 runtime 設定不會自動搬到 Worker。`keep_vars = true` 保留控制台設定的一般變數，secrets 由 Cloudflare 管理。
+7. 測試 Preview 請使用獨立測試專案的環境參數，或留空以拒絕資料操作。
+
+本機可執行 `npm run deploy:check` 作不發布的 Wrangler 打包驗證；此命令不部署，也不執行 SQL。
+
+若你要繼續使用 **Pages**，則選 Pages Git 專案，建置 `npm run build`、輸出 `dist`，不要使用 Workers 的 `wrangler deploy`。CLI 對應命令為 `npx wrangler pages deploy dist --config wrangler.pages.toml`。Pages 的 `_worker.js` 與 `_routes.json` 仍由建置產生。
+
+不要將 `all.sql` 或 `admin.sql` 設為 build command、啟動鉤子或自動部署工作。本次只修正檔案與本機驗證，沒有推送 GitHub、發布 Cloudflare、修改正式 Supabase 或寄出郵件。
 
 ## 環境變數
 
@@ -52,7 +59,7 @@ npm run dev:api
 
 另一個終端執行 `npm run dev`，開啟 `http://127.0.0.1:5173`。API 在 8788；Vite 代理 `/api`。若使用 5173 開發，將本機 `APP_ORIGIN` 設為 `http://127.0.0.1:5173`，避免代理 origin 不一致。正式環境則填正式 origin。
 
-更改 `server/` 後重新執行 `npm run build`；Wrangler 會載入新的 `_worker.js`。本機若使用真實 `.env`，操作網站會寫入其指定專案；離線瀏覽器測試則全部攔截成假資料。
+Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若使用真實 `.env`，操作網站會寫入其指定專案；離線瀏覽器測試則全部攔截成假資料。
 
 ## 已有流程
 
@@ -66,9 +73,10 @@ npm run dev:api
 
 ## 驗證與限制
 
-- `npm test`：評分、級距、幣別、缺漏、風險、歷史排除、輸入限制、跨來源請求及未設定環境拒絕。
+- `npm test`：33 項測試已通過，涵蓋評分、級距、幣別、缺漏、風險、歷史排除、輸入限制、JWT 簽章／期限／audience、停用、管理員權限、跨來源請求、未設定環境拒絕及郵件失敗處理。
 - `npm run build`：前端及 Worker bundle。建置不需要真實環境值，也不連線資料庫。
 - `tests/database.sql`：**僅本機假資料庫使用**，檢查 RLS、權限、圖片上限、驗證碼與限流，最後 rollback 測試資料。不可拿到正式 Supabase 執行。
+- 本機 `tests/preservation.sql` 已驗證 migration 重跑兩次不改動既有測試資料與自訂預設；`tests/concurrency.py` 已驗證五個並行照片請求只有四個取得名額。兩者僅限獨立測試資料庫。
 - Vite 啟動後 `node tests/ui-check.mjs`：使用已安裝 Edge，測試所有頁面、登入導頁、編輯廠商、儲存案件與手機寬度。API 全部為測試攔截，沒有真實登入／寄信／Storage 寫入。
 - 正式上線前仍需實際驗證 Supabase 的 JWT 簽章設定、Auth 邀請／重設、Brevo 寄件授權與 Storage 操作。本機 SQL 測試不是 Supabase Auth／Storage 服務端到端測試。
 - 郵件不自動定時重試。`sending` 且回應不明時，先以 Brevo 後台查詢結果；確認未寄出後由資料庫管理者將該**單筆**工作標為 `failed` 再於後台重寄，避免誤發兩封。重試至多五次。
@@ -79,3 +87,9 @@ npm run dev:api
 - [Cloudflare Pages advanced mode](https://developers.cloudflare.com/pages/functions/advanced-mode/)
 - [Wrangler 本機環境變數](https://developers.cloudflare.com/workers/local-development/environment-variables/)
 - [Supabase generateLink](https://supabase.com/docs/reference/javascript/auth-admin-generatelink)
+
+## RWD 響應式介面
+
+全站依手機、平板、桌面自適應；補充樣式位於 `src/responsive.css`。手機使用可收合導覽與單欄表單，平板重排統計卡片，寬資料表在自身容器捲動，彈窗不超過可視範圍。瀏覽器測試涵蓋 320／390／768／1024／1440px、導覽開關、換頁自動收合及彈窗範圍。此更新僅涉及前端及測試／文件，不需要 SQL 或資料庫變更。
+
+部署模式依據：[Cloudflare Pages 遷移至 Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)。

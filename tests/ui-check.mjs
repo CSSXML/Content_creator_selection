@@ -47,14 +47,32 @@ await page.getByLabel('階段效益（0–10 分）').selectOption({label:'10'})
 await page.getByRole('button',{name:'儲存並重新評分'}).click()
 await page.getByRole('status').filter({hasText:'案件已儲存'}).waitFor()
 await page.screenshot({path:'z/ui-check/case-desktop.png',fullPage:true})
-await page.setViewportSize({width:390,height:844})
-for(const path of ['/dashboard','/offers/'+deal,'/settings/weights','/admin/members','/login']) {
- await page.goto('http://127.0.0.1:5173'+path);await page.waitForTimeout(200)
- const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)
- if(overflow)throw new Error('Mobile overflow: '+path)
+for(const width of [320,390,768,1024,1440]) {
+ await page.setViewportSize({width,height:900})
+ for(const path of ['/dashboard','/reports','/sponsors','/offers/'+deal,'/settings/profile','/settings/preferences','/settings/base-price','/settings/weights','/settings/note-categories','/admin/members','/admin/score-weights','/login']) {
+  await page.goto('http://127.0.0.1:5173'+path);await page.waitForSelector(path==='/login'?'h2':'h1')
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)
+  if(overflow)throw new Error('Viewport overflow at '+width+': '+path)
+ }
+ await page.goto('http://127.0.0.1:5173/sponsors');await page.getByRole('heading',{name:'廠商通訊錄'}).waitFor()
+ if(width<=800){
+  const menu=page.getByRole('button',{name:'選單'});await menu.click()
+  await page.getByRole('link',{name:'系統評分設定'}).waitFor({state:'visible'})
+  await page.getByRole('link',{name:'個人基準價',exact:true}).click()
+  await page.waitForURL('**/settings/base-price')
+  if(await page.locator('#workspace-navigation').isVisible())throw new Error('Menu did not collapse on navigation')
+  await page.goto('http://127.0.0.1:5173/sponsors')
+ }
+ await page.getByRole('button',{name:'新增廠商'}).first().click()
+ const box=await page.getByRole('dialog').boundingBox()
+ if(box.x<0||box.x+box.width>width||box.y<0||box.y+box.height>900)throw new Error('Dialog outside viewport '+width)
+ await page.getByRole('button',{name:'關閉',exact:true}).click()
+ await page.goto('http://127.0.0.1:5173/dashboard');await page.getByRole('heading',{name:'每一份邀約，都值得想清楚。'}).waitFor()
+ await page.screenshot({path:`z/ui-check/dashboard-${width}.png`,fullPage:true})
 }
+await page.setViewportSize({width:390,height:844});await page.goto('http://127.0.0.1:5173/login')
 await page.screenshot({path:'z/ui-check/login-mobile.png',fullPage:true})
 await page.setViewportSize({width:1440,height:1000});await page.goto('http://127.0.0.1:5173/login');await page.screenshot({path:'z/ui-check/login-desktop.png',fullPage:true})
 await browser.close()
 if(errors.length)throw new Error(errors.join('\n'))
-console.log('Browser checks passed: login, all routes, edit sponsor, save case, mobile overflow, no uncaught errors. Mock API only.')
+console.log('Browser checks passed: login, all routes, edit sponsor, save case, RWD at 320/390/768/1024/1440px, responsive menu and dialogs, no uncaught errors. Mock API only.')

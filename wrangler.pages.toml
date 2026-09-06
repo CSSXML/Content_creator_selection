@@ -1,0 +1,4 @@
+# Optional Pages deployment; the default wrangler.toml targets Workers.
+name = "counter"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-09-05"

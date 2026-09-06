@@ -1,0 +1,6 @@
+# Pages server bundle and routing metadata are not public Worker assets.
+_worker.js
+_worker.js/**
+_routes.json
+_redirects
+.assetsignore
