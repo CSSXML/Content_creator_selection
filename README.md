@@ -93,3 +93,7 @@ Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若�
 全站依手機、平板、桌面自適應；補充樣式位於 `src/responsive.css`。手機使用可收合導覽與單欄表單，平板重排統計卡片，寬資料表在自身容器捲動，彈窗不超過可視範圍。瀏覽器測試涵蓋 320／390／768／1024／1440px、導覽開關、換頁自動收合及彈窗範圍。此更新僅涉及前端及測試／文件，不需要 SQL 或資料庫變更。
 
 部署模式依據：[Cloudflare Pages 遷移至 Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)。
+
+### 部署錯誤 100324：轉址循環
+
+不要新增 `/* /index.html 200` 的 `_redirects` 規則。Workers 已用 `assets.not_found_handling = "single-page-application"` 處理前端路由；`_redirects` 是會被平台解析的設定檔，不能只靠 `.assetsignore` 排除。此專案已移除 `public/_redirects`，重新建置後 `dist` 不含該檔案。同步 GitHub 時務必包含這次刪除。參考 [Workers SPA 路由](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)。
