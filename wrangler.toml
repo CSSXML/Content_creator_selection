@@ -1,4 +1,4 @@
-name = "counter"
+name = "content-creator-selection"
 main = "server/index.js"
 compatibility_date = "2026-09-05"
 # Default: Workers Builds / `wrangler deploy`. All secrets are runtime variables.

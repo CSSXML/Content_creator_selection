@@ -12,7 +12,7 @@
 2. Cloudflare Workers 的 Git 建置根目錄設為本專案根目錄。
 3. Build command 可留空（Wrangler 的 `[build]` 會執行 `npm run build`）；若介面已填 `npm run build` 也可使用，只會多建置一次。
 4. Deploy command：`npx wrangler deploy`（或 `npm run deploy`）。Node.js 使用 22 或 24。
-5. Worker 名稱需與 `wrangler.toml` 的 `name = "counter"` 一致；若 Cloudflare 專案使用其他名稱，將此欄改為該名稱。
+5. Worker 名稱為 `content-creator-selection`，與 `wrangler.toml` 的 `name` 一致。
 6. 在該 **Worker → Settings → Variables and Secrets** 設定下列環境變數。先前 Pages 的 runtime 設定不會自動搬到 Worker。`keep_vars = true` 保留控制台設定的一般變數，secrets 由 Cloudflare 管理。
 7. 測試 Preview 請使用獨立測試專案的環境參數，或留空以拒絕資料操作。
 
