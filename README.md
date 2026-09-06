@@ -119,10 +119,19 @@ Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若�
 
 ### 初次登入與前置條件
 
-本頁仍要求有效 Supabase Auth 帳號與 `public.profiles` 中啟用的 admin；如果連這些基礎結構或管理者都不存在，必須先由專案擁有者手動完成基礎建置。按鈕不會執行 `all.sql`、`admin.sql`、清空資料或重設帳密。
+本頁接受 Supabase Auth 中啟用的 admin，或 `/admin-login` 的環境變數管理者登入。後者不依賴 Supabase 登入或會員驗證碼。按鈕不會執行 `all.sql`、`admin.sql`、清空資料或重設帳密。
 
 缺少 `take_rate_limit`／`consume_challenge` 時，最新 Workers 設定會提供 `AUTH_BOOTSTRAP_LIMITER`（每 Cloudflare 節點 10 次／分鐘的備援限流），圖片數字改用原有 `login_challenges` 的原子條件更新消耗；驗證仍為一次使用。無備援 binding 時拒絕登入，不跳過限流。帳號解析函式也缺少時，可使用管理者 Email 登入。Pages 相容部署不包含此 Workers binding，請先手動套用增補再使用。
 
 ### 本次驗證
 
 新增管理 API、權限隔離、SQL 白名單、雜湊、未知結果不重試、Secret 不外洩及 bootstrap 登入測試。瀏覽器測試包含 `/api/state` 失敗後管理員仍可進入維護頁、確認前不可執行、成功後按鈕停用及 RWD。管理 API 測試使用 mock；未以真實 Token 執行遠端 SQL。本機 PostgreSQL 已驗證包裝交易可執行且再次執行不重複套用，原有測試資料與自訂預設保留。
+
+
+## 環境變數管理者登入
+
+在 Cloudflare Worker Secrets 設定 `admin`（管理者帳號）與 `admin_pass`（密碼），大小寫須完全一致；本機使用同名 `.env` 變數。不要加上 `VITE_` 前綴，不提交真實值。設定後由登入頁點「管理者登入」，或開啟 `/admin-login`。
+
+此入口直接比對伺服器環境變數，使用 Cloudflare 限流及一小時 HttpOnly、Secure（HTTPS）、SameSite=Strict 簽章 cookie。更換任一環境變數會使既有管理者憑證失效；登出會清除 cookie。它只開放管理功能，不建立或冒用 Supabase 會員 session，也不開放個人案件操作。
+
+登入後先進入 Supabase 狀態頁。維護增補以保留的系統識別碼 `00000000-0000-4000-8000-000000000000` 記錄環境變數管理者。會員新增、停用、重寄及系統評分寫入，仍要求 `admin` 與 `login_accounts.username` 對應至現有且啟用的 admin profile，以保留正確的外鍵與操作者紀錄。因此請使用既有管理者帳號作為 `admin`。此方式不會自動新增、清空或重設資料庫。
