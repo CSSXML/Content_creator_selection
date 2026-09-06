@@ -22,3 +22,5 @@ it('rejects expired tokens',async()=>{const t=await new SignJWT({role:'authentic
 it('rejects the wrong audience',async()=>{const t=await new SignJWT({role:'authenticated'}).setProtectedHeader({alg:'ES256',kid:'fixture'}).setSubject(id).setIssuer(env.SUPABASE_URL+'/auth/v1').setAudience('other').setExpirationTime('5m').sign(privateKey);expect((await request(t)).status).toBe(401)})
 it('checks active membership after verifying JWT',async()=>{active=false;expect((await request(await token())).status).toBe(403);active=true})
 it('denies administration endpoints to a member',async()=>expect((await request(await token(),'/admin/members')).status).toBe(403))
+
+it('denies database maintenance endpoints to a member',async()=>expect((await request(await token(),'/admin/database/status')).status).toBe(403))

@@ -1,9 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
+export const missingFunction = error => ['PGRST202','42883'].includes(error?.code)
 export function check(result) {
   if (result.error) {
     const code = result.error.code
+    if (['42P01','42703','PGRST204','PGRST205','PGRST202','42883'].includes(code)) throw new HttpError(503, `資料庫缺少資料表、欄位或函式（${code}），請管理者開啟「Supabase 狀態」執行增補。`)
     if (code === '23505') throw new HttpError(409, '資料已存在，請確認是否重複。')
     if (code === '23503') throw new HttpError(409, '資料仍有關聯，請先處理相關案件、圖片或備註。')
     if (code === '42501') throw new HttpError(403, '沒有操作權限。')
@@ -57,7 +59,14 @@ export async function hmac(env, value) {
 }
 export async function rate(req, env, admin, action, limit = 20) {
   const key = await hmac(env, `rate:${action}:${req.headers.get('CF-Connecting-IP') || 'local'}`)
-  if (!check(await admin.rpc('take_rate_limit',{ p_key:key,p_limit:limit,p_seconds:600 }))) throw new HttpError(429, '操作過於頻繁，請稍後再試。')
+  const result=await admin.rpc('take_rate_limit',{ p_key:key,p_limit:limit,p_seconds:600 })
+  if(missingFunction(result.error)) {
+    // Bootstrap uses Cloudflare's rate limiter; it never silently skips throttling.
+    if(!env.AUTH_BOOTSTRAP_LIMITER) throw new HttpError(503,'尚未套用增補，且未配置 AUTH_BOOTSTRAP_LIMITER；請確認最新 Worker 設定。')
+    if(!(await env.AUTH_BOOTSTRAP_LIMITER.limit({key})).success) throw new HttpError(429,'操作過於頻繁，請稍後再試。')
+    return
+  }
+  if (!check(result)) throw new HttpError(429, '操作過於頻繁，請稍後再試。')
 }
 export async function allRows(db, table, owner) {
   const out = []

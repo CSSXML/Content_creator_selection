@@ -15,3 +15,5 @@ dist/
 playwright-report/
 test-results/
 .chart-data-*/
+
+/server/runtime-migration.generated.js

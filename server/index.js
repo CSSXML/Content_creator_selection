@@ -1,3 +1,5 @@
+import { maintenanceRoute } from './maintenance.js'
+import { envAdminLogin, envAdminProfile, clearEnvAdmin } from './env-admin.js'
 import { z, ZodError } from 'zod'
 import { clients,cookie,authenticate,body,check,HttpError,rate,allRows,adminOnly,sessionCookies } from './core.js'
 import { authRoute } from './auth.js'
@@ -26,6 +28,11 @@ async function api(req,env,headers,ctx) {
     if(origin!==expected) throw new HttpError(403,'請從本站操作。')
   }
   if(path==='/health' && method==='GET') return {ok:true,configured:['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_JWKS_URL'].every(k=>!!env[k])}
+  if(path==='/auth/admin-login' && method==='POST')return envAdminLogin(req,env,headers)
+  if(path==='/auth/logout' && method==='POST' && cookie(req,'counter_admin')) {clearEnvAdmin(req,headers);sessionCookies(headers,req,null);return {ok:true}}
+  const environmentAdmin=path.startsWith('/auth/')?null:await envAdminProfile(req,env)
+  if(environmentAdmin && path==='/me' && method==='GET')return environmentAdmin
+  if(environmentAdmin && !path.startsWith('/admin/') && path!=='/state')throw new HttpError(403,'此登入方式僅供管理功能使用，個人工作空間請使用會員登入。')
   const db=clients(env,cookie(req,'counter_access'))
   const auth=await authRoute(req,env,db,path,headers); if(auth!==undefined) return auth
   if(path==='/auth/password-reset' && method==='POST') {
@@ -42,8 +49,16 @@ async function api(req,env,headers,ctx) {
     })().catch(()=>{}))
     return {ok:true,message:'若此 Email 有有效帳號，將收到密碼重設信。'}
   }
-  const profile=await authenticate(req,env,db)
+  let profile=environmentAdmin || await authenticate(req,env,db)
   if(path==='/me' && method==='GET') return profile
+  if(path.startsWith('/admin/database/')) return maintenanceRoute(req,env,db,profile,path)
+  if(environmentAdmin && path==='/state' && method==='GET')return {profile,system_weights:check(await db.admin.from('system_score_weights').select('*').eq('id',1).single()),system_rules:check(await db.admin.from('system_score_rules').select('*').eq('id',1).single())}
+  if(environmentAdmin && path.startsWith('/admin/') && method!=='GET') {
+    const account=check(await db.admin.from('login_accounts').select('owner_id').eq('username',env.admin).maybeSingle())
+    const existing=account && check(await db.admin.from('profiles').select('*').eq('id',account.owner_id).single())
+    if(!existing?.is_active || existing.role!=='admin')throw new HttpError(409,'請先將 admin 對應至現有、啟用中的管理者帳號，才能寫入管理資料。Supabase 狀態與增補仍可使用。')
+    profile={...existing,env_admin:true}
+  }
   if(path==='/state' && method==='GET') return state(db,profile)
   if(path==='/auth/password' && method==='POST') {
     const {password}=z.object({password:z.string().min(12).max(128)}).parse(await body(req))

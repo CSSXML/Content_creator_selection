@@ -7,22 +7,31 @@ import Records from './pages/Records.vue'
 import Case from './pages/Case.vue'
 import Settings from './pages/Settings.vue'
 import Admin from './pages/Admin.vue'
-import {store,refresh} from './store.js'
+import Database from './pages/Database.vue'
+import Unavailable from './pages/Unavailable.vue'
+import {store,refresh,loadProfile} from './store.js'
 import './style.css'
 const router=createRouter({history:createWebHistory(),routes:[
  {path:'/',redirect:'/dashboard'},
- ...['/login','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
+ ...['/login','/admin-login','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
  {path:'/dashboard',component:Dashboard},{path:'/reports',component:Dashboard},
  {path:'/sponsors/:id?',component:Records},
  {path:'/offers/new',component:Case},{path:'/deals/new',component:Case},
  {path:'/offers/:id/:mode?',component:Case},{path:'/deals/:id/edit',component:Case},
+ {path:'/admin/database',component:Database},{path:'/unavailable',component:Unavailable},
  {path:'/settings/:section',component:Settings},{path:'/admin/:section/:action?',component:Admin},
  {path:'/:pathMatch(.*)*',redirect:'/dashboard'}
 ]})
 router.beforeEach(async to=>{
  if(to.meta.public) return
- if(!store.data) { try { await refresh() } catch(e) { store.error=e.message;return '/login' } }
- if(to.path.startsWith('/admin') && store.data?.profile.role!=='admin') return '/dashboard'
+ if(!store.profile) { try { await loadProfile() } catch(e) { store.error=e.message;return '/login' } }
+ if(store.profile.env_admin && !to.path.startsWith('/admin/'))return '/admin/database'
+ if(to.path.startsWith('/admin') && store.profile.role!=='admin') return '/dashboard'
+ if(to.path==='/admin/database' || to.path==='/unavailable') return
+ if(!store.data) {
+  try {await refresh()}
+  catch(e) {store.error=e.message;return store.profile.role==='admin'?'/admin/database':'/unavailable'}
+ }
 })
 createApp(App).use(router).mount('#app')
 import './responsive.css'

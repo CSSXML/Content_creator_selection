@@ -4,7 +4,7 @@
 
 ## 手動同步 GitHub → Cloudflare Workers
 
-**每次更新只部署程式，不初始化、重建或清空 Supabase。** 建置僅編譯前端與後端，沒有資料庫連線、SQL、seed、reset 或 migration 指令。本專案不自動推送 GitHub。
+**每次更新只部署程式，不初始化、重建或清空 Supabase。** 建置僅編譯前端與後端，並將指定增補 SQL 打包為後端文字；建置沒有資料庫連線，也不執行 SQL、seed、reset 或 migration。本專案不自動推送 GitHub。
 
 目前預設支援你正在使用的 **Workers Builds**（執行 `wrangler deploy`），設定在 `wrangler.toml`：入口 `server/index.js`、靜態資源 `dist`、`ASSETS` binding、SPA 深層路由與 `/api/*` 優先交給後端。`.assetsignore` 排除 Pages 的 `_worker.js`，避免將後端 bundle 當作公開靜態檔案。
 
@@ -40,7 +40,7 @@
 
 ## Supabase：僅手動準備一次
 
-- **已有 `all.sql` 建置的資料庫：不要重跑 `all.sql`。** 備份並審查後，僅手動執行 `migrations/001_runtime.sql`。此 migration 增加欄位、函式與權限，保留原有業務資料及評分快照，重跑不會覆寫個人或系統設定。
+- **已有 `all.sql` 建置的資料庫：不要重跑 `all.sql`。** 備份並審查後，可由管理者頁面的按鈕執行 `001_runtime`，或在 SQL Editor 手動執行 `migrations/001_runtime.sql`。此 migration 增加欄位、函式與權限，保留原有業務資料及評分快照，重跑不會覆寫個人或系統設定。
 - 全新空白專案：手動執行 `all.sql` → `migrations/001_runtime.sql` → 本機 `admin.sql`。如果首位管理者已建立，不需要重跑 `admin.sql`。
 - migration 補上 `pic`／`photo`（不存在才新增）、圖片名額保留、驗證碼原子消耗、限流、邀約版本及會員請求。既有公開 bucket 會讓整個交易停止；先人工確認並改為私有。既有圖片物件不會被刪除。
 - 關閉 Supabase 公開註冊。設定 Site URL 與 `/auth/callback` 允許網址，檢查邀請／重設連結有效期限。
@@ -97,3 +97,32 @@ Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若�
 ### 部署錯誤 100324：轉址循環
 
 不要新增 `/* /index.html 200` 的 `_redirects` 規則。Workers 已用 `assets.not_found_handling = "single-page-application"` 處理前端路由；`_redirects` 是會被平台解析的設定檔，不能只靠 `.assetsignore` 排除。此專案已移除 `public/_redirects`，重新建置後 `dist` 不含該檔案。同步 GitHub 時務必包含這次刪除。參考 [Workers SPA 路由](https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/)。
+
+
+## 管理者 Supabase 狀態與增補按鈕
+
+管理員登入後，左側 **Supabase 狀態** 進入 `/admin/database`。此頁不依賴 `/api/state` 的案件與評分資料；資料服務載入失敗時，管理員自動導向這裡。
+
+- **重新檢查連線**：檢查資料表／欄位的 API 可讀性、`pic`／`photo` 是否存在且私有，以及環境變數是否設定。只讀取結構，不讀取其他會員案件、不寫測試資料、不上傳圖片。參數只顯示有無，不回傳 secret 值。
+- **管理 API 檢查**：已設定管理 Token 時，加查必要函式及已套用版本。連線可讀不等同已驗證所有 CRUD；真正的權限與操作仍由應用流程驗證。
+- **查看本次 SQL**：僅回傳打包的 `001_runtime`，只限已驗證的管理員。
+- **執行資料庫增補**：管理員確認指定目標與 SQL 後才可按下。後端不接受任意 SQL、project ref 或檔案路徑，只接受固定版本與 SHA-256。以單一交易及 advisory lock 執行，成功記錄於私有 `counter_maintenance.applied_migrations`。相同版本重送不會重複套用；不同 checksum 的既有版本會拒絕。
+- 逾時不代表沒有提交。畫面會提示先重新檢查；不會自動重送寫入。版本記錄只在交易成功時保存。
+
+### 啟用按鈕所需參數
+
+於 Cloudflare Worker **content-creator-selection → Settings → Variables and Secrets** 新增 **Secret** `SUPABASE_MANAGEMENT_ACCESS_TOKEN`。使用只授權此 Supabase 專案、含 Database 寫入權限的管理 Personal Access Token；不使用一般 `SUPABASE_SECRET_KEY` 代替，不提交到 GitHub、不填入前端。本機若測試同功能，才將同名變數另加到本機 `.env`；本次未修改真實 `.env`。
+
+`SUPABASE_PROJECT_REF` 僅於自訂 Supabase 網域時需要。標準 `https://<ref>.supabase.co` 從 `SUPABASE_URL` 解析；如果同時設定的 project ref 不一致，拒絕執行。管理 API token 沒設定時，仍可做基本診斷，執行按鈕保持停用並顯示設定步驟。
+
+參考 [Supabase 管理 Access Token](https://supabase.com/docs/guides/platform/personal-access-tokens)、[管理 API SQL 介面](https://supabase.com/docs/reference/api/v1-run-a-query)。
+
+### 初次登入與前置條件
+
+本頁仍要求有效 Supabase Auth 帳號與 `public.profiles` 中啟用的 admin；如果連這些基礎結構或管理者都不存在，必須先由專案擁有者手動完成基礎建置。按鈕不會執行 `all.sql`、`admin.sql`、清空資料或重設帳密。
+
+缺少 `take_rate_limit`／`consume_challenge` 時，最新 Workers 設定會提供 `AUTH_BOOTSTRAP_LIMITER`（每 Cloudflare 節點 10 次／分鐘的備援限流），圖片數字改用原有 `login_challenges` 的原子條件更新消耗；驗證仍為一次使用。無備援 binding 時拒絕登入，不跳過限流。帳號解析函式也缺少時，可使用管理者 Email 登入。Pages 相容部署不包含此 Workers binding，請先手動套用增補再使用。
+
+### 本次驗證
+
+新增管理 API、權限隔離、SQL 白名單、雜湊、未知結果不重試、Secret 不外洩及 bootstrap 登入測試。瀏覽器測試包含 `/api/state` 失敗後管理員仍可進入維護頁、確認前不可執行、成功後按鈕停用及 RWD。管理 API 測試使用 mock；未以真實 Token 執行遠端 SQL。本機 PostgreSQL 已驗證包裝交易可執行且再次執行不重複套用，原有測試資料與自訂預設保留。

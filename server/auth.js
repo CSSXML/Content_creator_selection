@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { body, check, cookie, setCookie, sessionCookies, hmac, rate, HttpError } from './core.js'
+import { body, check, cookie, setCookie, sessionCookies, hmac, rate, HttpError, missingFunction } from './core.js'
 export async function authRoute(req, env, db, path, headers) {
   if (path === '/auth/challenge' && req.method === 'GET') {
     await rate(req,env,db.admin,'challenge',30)
@@ -18,14 +18,24 @@ export async function authRoute(req, env, db, path, headers) {
     await rate(req,env,db.admin,'login',15)
     const b=z.object({identifier:z.string().trim().min(1).max(254),password:z.string().min(1).max(256),challenge_id:z.uuid(),code:z.string().regex(/^\d{6}$/)}).parse(await body(req))
     const binding=cookie(req,'counter_challenge')
-    const ok=check(await db.admin.rpc('consume_challenge',{p_id:b.challenge_id,p_binding:await hmac(env,'binding:'+binding),p_hash:await hmac(env,`${b.challenge_id}:${b.code}`)}))
+    const bindingHash=await hmac(env,'binding:'+binding), codeHash=await hmac(env,`${b.challenge_id}:${b.code}`)
+    const consumed=await db.admin.rpc('consume_challenge',{p_id:b.challenge_id,p_binding:bindingHash,p_hash:codeHash})
+    let ok
+    if(missingFunction(consumed.error)) {
+      // Atomic compare-and-set against the baseline table, including wrong attempts.
+      const row=check(await db.admin.from('login_challenges').update({consumed:true,consumed_at:new Date().toISOString()}).eq('id',b.challenge_id).eq('binding_hash',bindingHash).eq('consumed',false).select('code_hash,expires_at').maybeSingle())
+      ok=!!row && row.code_hash===codeHash && new Date(row.expires_at).getTime()>Date.now()
+    } else ok=check(consumed)
     if(!ok) throw new HttpError(400,'驗證數字錯誤或已過期，請重新取得。')
     const started=Date.now()
-    const email=check(await db.admin.rpc('resolve_login_email',{p_identifier:b.identifier}))
+    const resolved=await db.admin.rpc('resolve_login_email',{p_identifier:b.identifier})
+    // Before the alias RPC exists, Email login still uses Supabase password verification.
+    const email=missingFunction(resolved.error)?(z.email().safeParse(b.identifier).success?b.identifier.toLowerCase():null):check(resolved)
     const {data,error}=email ? await db.user.auth.signInWithPassword({email,password:b.password}) : {data:null,error:true}
     if(error || !data?.session) { await new Promise(r=>setTimeout(r,Math.max(0,700-Date.now()))); throw new HttpError(401,'帳號、Email 或密碼不正確。') }
     const profile=check(await db.admin.from('profiles').select('is_active').eq('id',data.user.id).single())
     if(!profile.is_active) throw new HttpError(401,'帳號、Email 或密碼不正確。')
+    setCookie(headers,req,'counter_admin','',0)
     sessionCookies(headers,req,data.session); return {ok:true}
   }
   if (path === '/auth/refresh' && req.method === 'POST') {

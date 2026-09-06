@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "dev:api": "wrangler dev --port 8788",
-    "build": "vite build && node scripts/build-worker.mjs",
-    "test": "vitest run",
+    "build": "node scripts/generate-migration.mjs && vite build && node scripts/build-worker.mjs",
+    "test": "node scripts/generate-migration.mjs && vitest run",
     "check": "npm run test && npm run build",
     "deploy": "wrangler deploy",
     "deploy:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run"
