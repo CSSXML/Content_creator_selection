@@ -3,6 +3,7 @@
 
 # Local administrator bootstrap contains credentials
 *.sql
+!/migrations/001_runtime.sql
 
 
 node_modules/
