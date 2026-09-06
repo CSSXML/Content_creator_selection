@@ -13,7 +13,7 @@ const decision=ref({direction:'negotiate',reasoning:'',reply_draft:''})
 const previousOutcome=store.data?.deal_outcomes.find(o=>o.deal_id===id)
 const outcome=ref({final_conditions:{summary:previousOutcome?.final_conditions?.summary||''},actual_hours:previousOutcome?.actual_hours??null,publish_result:previousOutcome?.publish_result||''})
 const fields=computed(()=>[{key:'sponsor_id',label:'合作廠商',type:'select',required:true,options:store.data.sponsors.map(s=>({label:s.name,value:s.id}))},{key:'status',label:'合作狀態',type:'select',required:true,options:Object.entries(statusLabels).map(([value,label])=>({value,label}))},...caseFields])
-const risks=computed(()=>store.data.preferences?.risk_check_items?.length?store.data.preferences.risk_check_items:store.data.system_rules.risk_check_items)
+const risks=computed(()=>store.data.preferences?.risk_check_items ?? store.data.system_rules.risk_check_items)
 const tab=ref(route.params.mode==='outcome'?'decision':'details')
 async function submit(){await run(async()=>{const b={...clean(model.value,fields.value),risk_flags:model.value.risk_flags||[]};for(const k of ['proposed_currency','final_currency'])if(b[k])b[k]=b[k].toUpperCase();const row=await save('/data/deals'+(id?'/'+id:''),b,id?'PUT':'POST');await refresh();store.notice='案件已儲存，評分已重新計算。';router.replace('/offers/'+row.id)})}
 async function saveDecision(){await run(async()=>{await save('/data/deal_decisions',{...decision.value,deal_id:id});await refresh();store.notice='已保存判斷與草稿，尚未寄出任何回覆。'})}

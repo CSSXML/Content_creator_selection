@@ -1,0 +1,31 @@
+<script setup>
+import {ref,toRaw} from 'vue'
+import {useRoute} from 'vue-router'
+import {store,run,save,api,refresh} from '../store.js'
+import Fields from '../components/Fields.vue'
+import Photos from '../components/Photos.vue'
+import Weights from '../components/Weights.vue'
+import Rules from '../components/Rules.vue'
+import {contextFields,baseFields,clean} from '../fields.js'
+const section=useRoute().params.section
+const titles={profile:'個人設定',preferences:'偏好與合作底線','base-price':'個人基準價',weights:'評分權重','note-categories':'備註分類'}
+const clone=x=>JSON.parse(JSON.stringify(x))
+const profile=ref({nickname:store.data.profile.nickname,professional_tags:clone(store.data.profile.professional_tags)})
+const context=ref(clone(store.data.context||{})),preferences=ref(clone(store.data.preferences||{preferred_category_tags:[],blacklist_category_tags:[],risk_check_items:store.data.system_rules.risk_check_items}))
+const weights=ref(Object.fromEntries(Object.entries(store.data.personal_weights||store.data.system_weights).filter(([k])=>k.endsWith('_weight'))))
+const editing=ref(false),base=ref({}),priceBands=ref({value_bands:[]}),customBands=ref(false),category=ref(''),categoryId=ref(null)
+async function submit(key,data){await run(async()=>{await save('/settings/'+key,data,'PUT');await refresh();store.notice='設定已儲存，相關評分已更新。'})}
+function editBase(row){base.value=clone(row||{});customBands.value=!!row?.score_bands;priceBands.value={value_bands:clone(row?.score_bands||store.data.system_rules.value_bands)};editing.value=true}
+async function saveBase(){await run(async()=>{const data={...clean(base.value,baseFields),currency:base.value.currency?.toUpperCase(),score_bands:customBands.value?priceBands.value.value_bands:null};await save('/data/base_price_rules'+(base.value.id?'/'+base.value.id:''),data,base.value.id?'PUT':'POST');await refresh();editing.value=false;store.notice='基準價已儲存。'})}
+async function remove(table,id){if(!confirm('確定刪除此設定？仍被引用的備註分類無法刪除。'))return;await run(async()=>{await api('/data/'+table+'/'+id,{method:'DELETE'});await refresh()})}
+async function saveCategory(){await run(async()=>{await save('/data/note_categories'+(categoryId.value?'/'+categoryId.value:''),{name:category.value},categoryId.value?'PUT':'POST');category.value='';categoryId.value=null;await refresh()})}
+async function reset(){await run(async()=>{await api('/settings/weights',{method:'DELETE'});await refresh();weights.value=Object.fromEntries(Object.entries(store.data.system_weights).filter(([k])=>k.endsWith('_weight')));store.notice='已還原系統預設。'})}
+</script>
+<template><div class="page narrow"><p class="eyebrow">MAKE IT YOURS</p><h1>{{titles[section] || '設定'}}</h1><p class="muted">你的創作方式，值得一套屬於自己的判斷標準。</p>
+<template v-if="section==='profile'"><Photos avatar/><section class="panel"><h2>基本資料</h2><form @submit.prevent="submit('profile',profile)"><Fields :model="profile" :fields="[{key:'nickname',label:'暱稱'},{key:'professional_tags',label:'專業標籤',type:'tags'}]"/><button class="button" :disabled="store.loading">儲存基本資料</button></form></section><section class="panel"><h2>創作者情境</h2><form @submit.prevent="submit('context',clean(context,contextFields))"><Fields :model="context" :fields="contextFields"/><p class="muted">{{context.account_stage==='cold_start'?'冷啟動階段可考慮提高階段效益權重。':context.account_stage==='mature'?'成熟階段可考慮提高風險與報酬權重。':'成長階段可平衡品牌契合度與階段效益。'}}系統不會自動更改你的權重。</p><button class="button" :disabled="store.loading">儲存情境</button></form></section></template>
+<section v-if="section==='preferences'" class="panel"><form @submit.prevent="submit('preferences',{preferred_category_tags:preferences.preferred_category_tags,blacklist_category_tags:preferences.blacklist_category_tags,risk_check_items:preferences.risk_check_items})"><Fields :model="preferences" :fields="[{key:'preferred_category_tags',label:'偏好品類',type:'tags'},{key:'blacklist_category_tags',label:'合作雷區',type:'tags'}]"/><p class="alert">命中雷區的案件將直接排除，不進入分數排序。</p><Rules :model="preferences" risk/><button class="button" :disabled="store.loading">儲存偏好</button></form></section>
+<section v-if="section==='weights'" class="panel"><p class="badge">{{store.data.personal_weights?'使用個人權重':'使用系統預設'}}</p><form @submit.prevent="submit('weights',weights)"><Weights :model="weights"/><div class="form-actions"><button class="button" :disabled="store.loading">儲存個人權重</button><button type="button" class="button secondary" @click="reset" :disabled="store.loading">還原系統預設</button></div></form></section>
+<section v-if="section==='base-price'" class="panel"><div class="section-heading"><div><h2>我的基準價表</h2><p class="muted">自己認定的價格，不代表市場行情；不同幣別獨立比對。</p></div><button class="button" @click="editBase()">＋ 新增</button></div><article class="record-row" v-for="r in store.data.base_price_rules"><div><strong>{{r.content_format}} · {{r.currency}}</strong><small>最低 {{r.min_acceptable}} ／ 基準 {{r.target_price}} ／ 理想 {{r.ideal_price}}</small></div><button class="link" @click="editBase(r)">編輯</button><button class="link danger" @click="remove('base_price_rules',r.id)">刪除</button></article><p v-if="!store.data.base_price_rules.length" class="muted">尚未設定。未設定的內容形式或幣別，不會強行給予報價分數。</p></section>
+<section v-if="section==='note-categories'" class="panel"><h2>備註分類</h2><article class="record-row" v-for="c in store.data.note_categories"><strong>{{c.name}}</strong><button class="link" @click="category=c.name;categoryId=c.id">編輯</button><button class="link danger" @click="remove('note_categories',c.id)">刪除</button></article><form @submit.prevent="saveCategory"><label>分類名稱<input v-model="category" required></label><button class="button" :disabled="store.loading">{{categoryId?'更新分類':'新增分類'}}</button></form></section>
+<div v-if="editing" class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="price-title"><div class="section-heading"><h2 id="price-title">個人基準價</h2><button class="icon-button" @click="editing=false" aria-label="關閉">×</button></div><form @submit.prevent="saveBase"><Fields :fields="baseFields" :model="base"/><label class="check-label"><input type="checkbox" v-model="customBands">自訂此項目的分數級距</label><Rules v-if="customBands" :model="priceBands" bands/><button class="button" :disabled="store.loading">儲存基準價</button></form></section></div>
+</div></template>

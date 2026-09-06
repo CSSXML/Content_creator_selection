@@ -9,7 +9,7 @@ export async function sendJob(db,env,req,job) {
   if(job.attempts >= 5) throw new HttpError(409,'已達重試上限，請確認郵件設定。')
   const claimed=check(await db.from('email_jobs').update({status:'sending',attempts:job.attempts+1,error_message:null}).eq('id',job.id).eq('status',job.status).eq('attempts',job.attempts).select().maybeSingle())
   if(!claimed) throw new HttpError(409,'信件已由其他請求處理。')
-  let link
+  let link, username
   try {
     // Regenerate a fresh link on each explicit retry. Tokens are never stored in the job row.
     const user=await db.auth.admin.getUserById(job.related_member_id)
@@ -17,6 +17,7 @@ export async function sendJob(db,env,req,job) {
     const type=job.job_type==='welcome' && !user.data.user.email_confirmed_at ? 'invite' : 'recovery'
     const {data,error}=await db.auth.admin.generateLink({type,email:job.recipient_email})
     if(error) throw new Error('link')
+    username=check(await db.from('login_accounts').select('username').eq('owner_id',job.related_member_id).maybeSingle())?.username;
     const origin=env.APP_ORIGIN || new URL(req.url).origin
     link=`${origin}/auth/callback#token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=${type}`
   } catch {
@@ -25,7 +26,7 @@ export async function sendJob(db,env,req,job) {
   }
   let response
   try {
-    response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'api-key':env.brevo_API_Key,'content-type':'application/json'},body:JSON.stringify({sender:{name:'Counter',email:env.brevo_Sender},to:[{email:job.recipient_email}],subject:job.job_type==='welcome'?'歡迎使用 Counter｜設定密碼':'Counter｜重設密碼',htmlContent:`<p>${job.job_type==='welcome'?'您的 Counter 帳號已建立。':'您申請了密碼重設。'}</p><p>登入 Email：${escape(job.recipient_email)}</p><p><a href="${escape(link)}">設定您的密碼</a></p><p>連結有效期依帳戶設定，僅可使用一次；過期請申請重寄。若非本人申請，請忽略本信。需要協助可回覆寄件信箱。</p>`})})
+    response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',signal:AbortSignal.timeout(15000),headers:{'api-key':env.brevo_API_Key,'content-type':'application/json'},body:JSON.stringify({sender:{name:'Counter',email:env.brevo_Sender},to:[{email:job.recipient_email}],subject:job.job_type==='welcome'?'歡迎使用 Counter｜設定密碼':'Counter｜重設密碼',htmlContent:`<p>${job.job_type==='welcome'?'您的 Counter 帳號已建立。':'您申請了密碼重設。'}</p><p>登入帳號：${escape(username || job.recipient_email)}</p><p>登入 Email：${escape(job.recipient_email)}</p><p><a href="${escape(link)}">設定您的密碼</a></p><p>連結有效期依帳戶設定，僅可使用一次；過期請申請重寄。若非本人申請，請忽略本信。需要協助可回覆寄件信箱。</p>`})})
   } catch {
     check(await db.from('email_jobs').update({error_message:'供應商回應不明；請至 Brevo 對帳後再處理'}).eq('id',job.id))
     return {status:'sending'}

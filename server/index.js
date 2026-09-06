@@ -1,5 +1,5 @@
 import { z, ZodError } from 'zod'
-import { clients,cookie,authenticate,body,check,HttpError,rate,allRows,adminOnly } from './core.js'
+import { clients,cookie,authenticate,body,check,HttpError,rate,allRows,adminOnly,sessionCookies } from './core.js'
 import { authRoute } from './auth.js'
 import { imagesRoute } from './images.js'
 import { mailConfigured,sendJob } from './mail.js'
@@ -47,7 +47,10 @@ async function api(req,env,headers,ctx) {
   if(path==='/state' && method==='GET') return state(db,profile)
   if(path==='/auth/password' && method==='POST') {
     const {password}=z.object({password:z.string().min(12).max(128)}).parse(await body(req))
-    check(await db.user.auth.updateUser({password})); return {ok:true}
+    const session=check(await db.user.auth.setSession({access_token:cookie(req,'counter_access'),refresh_token:cookie(req,'counter_refresh')}));
+    const result=await db.user.auth.updateUser({password});
+    if(result.error) throw new HttpError(400,'無法更新密碼，請確認密碼規則或重新取得重設連結。');
+    sessionCookies(headers,req,session.session); return {ok:true}
   }
   if(path==='/me/avatar') return imagesRoute(req,db,profile,null,null)
   const imageMatch=path.match(/^\/deals\/([\da-f-]+)\/photos(?:\/([\da-f-]+))?$/i)

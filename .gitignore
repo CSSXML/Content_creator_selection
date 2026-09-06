@@ -4,3 +4,14 @@
 # Local administrator bootstrap contains credentials
 *.sql
 
+
+node_modules/
+output/
+dist/
+.wrangler/
+.dev.vars*
+.env.*
+!.env.example
+playwright-report/
+test-results/
+.chart-data-*/

@@ -28,7 +28,7 @@ function baseScore(deal, context) {
     value = [...bands].reverse().find(b => ratio >= b.ratio)?.score ?? 0
     valueReason = `${amount} ${currency} ÷ 個人基準 ${rule.target_price} = ${ratio.toFixed(2)} 倍；依級距 ${value} 分`
   } else if (amount == null) valueReason = '報酬待確認'
-  const riskItems = preferences.risk_check_items?.length ? preferences.risk_check_items : (systemRules.risk_check_items || [])
+  const riskItems = preferences.risk_check_items ?? systemRules.risk_check_items ?? []
   const applied = riskItems.filter(r => r.enabled && (deal.risk_flags || []).includes(r.key))
   const risk = Math.max(0, 100 - applied.reduce((sum, r) => sum + Number(r.deduction), 0))
   return { tags, excluded: blocked.length > 0 || deal.status === 'declined', exclusion: blocked.length ? `命中雷區：${blocked.join('、')}` : deal.status === 'declined' ? '已婉拒，不納入評分' : null,
@@ -38,15 +38,29 @@ function baseScore(deal, context) {
 export function scoreDeals(deals, context) {
   const weights = context.weights || defaultWeights
   const bases = deals.map(d => baseScore(d, context))
+  const sponsorGroups = new Map(), tagGroups = new Map(), categoryCache = new Map(), pastScores = new Map()
+  const add = (map, key, i) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(i) }
+  deals.forEach((d, i) => {
+    const score = weighted(bases[i].scores, weights, dimensions.slice(0, 4))
+    if (d.status !== 'collaborated' || bases[i].excluded || score == null) return
+    pastScores.set(i, score)
+    add(sponsorGroups, d.sponsor_id, i)
+    bases[i].tags.forEach(t => add(tagGroups, t, i))
+  })
+  const aggregate = ids => ({ ids, sum: [...ids].reduce((s, i) => s + pastScores.get(i), 0) })
+  const sponsors = new Map([...sponsorGroups].map(([k, ids]) => [k, aggregate(ids)]))
+  const withoutSelf = (group, i) => ({ count: (group?.ids.size || 0) - (group?.ids.has(i) ? 1 : 0), sum: (group?.sum || 0) - (group?.ids.has(i) ? pastScores.get(i) : 0) })
   return deals.map((deal, i) => {
     const b = bases[i]
-    // Exclude the current case; history uses the other four dimensions, avoiding recursive feedback.
-    const eligible = deals.map((d, j) => ({ d, j, score: weighted(bases[j].scores, weights, dimensions.slice(0, 4)) })).filter(x => x.j !== i && x.d.status === 'collaborated' && !bases[x.j].excluded && x.score != null)
-    let peers = eligible.filter(x => x.d.sponsor_id === deal.sponsor_id), source = '同廠商'
-    if (!peers.length) { peers = eligible.filter(x => bases[x.j].tags.some(t => b.tags.includes(t))); source = '同品類' }
-    const history = peers.length ? peers.reduce((sum, x) => sum + x.score, 0) / peers.length : 50
+    let peers = withoutSelf(sponsors.get(deal.sponsor_id), i), source = '同廠商'
+    if (!peers.count) {
+      const key = JSON.stringify([...b.tags].sort())
+      if (!categoryCache.has(key)) categoryCache.set(key, aggregate(new Set(b.tags.flatMap(t => [...(tagGroups.get(t) || [])]))))
+      peers = withoutSelf(categoryCache.get(key), i); source = '同品類'
+    }
+    const history = peers.count ? peers.sum / peers.count : 50
     const scores = { ...b.scores, history }
     const total = b.excluded ? null : weighted(scores, weights)
-    return { ...deal, score: { ...b, scores, reasons: { ...b.reasons, history: peers.length ? `${source} ${peers.length} 筆已合作案件的前四維平均（不含本案）` : '無可比較歷史，採中性 50 分' }, total, grade: b.excluded ? '已排除' : grade(total), weights, missing: dimensions.filter(k => scores[k] == null) } }
+    return { ...deal, score: { ...b, scores, reasons: { ...b.reasons, history: peers.count ? `${source} ${peers.count} 筆已合作案件的前四維平均（不含本案）` : '無可比較歷史，採中性 50 分' }, total, grade: b.excluded ? '已排除' : grade(total), weights, missing: dimensions.filter(k => scores[k] == null) } }
   })
 }

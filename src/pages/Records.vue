@@ -9,7 +9,7 @@ const sponsor=computed(()=>store.data?.sponsors.find(s=>s.id===route.params.id))
 const sponsors=computed(()=>store.data?.sponsors.filter(s=>[s.name,...s.tags].join(' ').includes(query.value)) || [])
 const cases=computed(()=>store.data?.deals.filter(d=>d.sponsor_id===sponsor.value?.id)||[])
 const notes=computed(()=>store.data?.sponsor_notes.filter(d=>d.sponsor_id===sponsor.value?.id)||[])
-function edit(s){model.value=s?structuredClone({...s}):{tags:[]};editing.value=true}
+function edit(s){model.value=s?JSON.parse(JSON.stringify(s)):{tags:[]};editing.value=true}
 async function submit(){await run(async()=>{const row=await save('/data/sponsors'+(model.value.id?'/'+model.value.id:''),clean(model.value,sponsorFields),model.value.id?'PUT':'POST');await refresh();editing.value=false;router.push('/sponsors/'+row.id);store.notice='廠商已儲存。'})}
 async function remove(){if(!confirm('確定刪除此廠商？仍有案件時無法刪除。'))return;await run(async()=>{await api('/data/sponsors/'+sponsor.value.id,{method:'DELETE'});await refresh();router.push('/sponsors')})}
 async function saveNote(){await run(async()=>{await save('/data/sponsor_notes'+(noteId.value?'/'+noteId.value:''),{...note.value,sponsor_id:sponsor.value.id},noteId.value?'PUT':'POST');note.value={content:'',category_id:null};noteId.value=null;await refresh()})}
