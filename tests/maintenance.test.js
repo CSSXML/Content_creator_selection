@@ -43,7 +43,7 @@ it('does not leak provider error payloads or retry an uncertain write',async()=>
 })
 it('reports missing columns, missing configuration and bucket state without reading business rows',async()=>{
  let calls=0
- const db={admin:{from(table){return {select(columns,options){expect(options.head).toBe(true);return {limit:async limit=>{expect(limit).toBe(0);calls++;return table==='deals'?{error:{code:'42703',message:'private raw failure'}}:{data:null}}}}}},storage:{getBucket:async name=>({data:{public:name==='photo'}})}}}
+ const db={admin:{from(table){return {select(columns,options){expect(options?.head).not.toBe(true);return {limit:async limit=>{expect(limit).toBe(0);calls++;return table==='deals'?{error:{code:'42703',message:'private raw failure'}}:{data:null}}}}}},storage:{getBucket:async name=>({data:{public:name==='photo'}})}}}
  const report=await diagnostics({...env,SUPABASE_MANAGEMENT_ACCESS_TOKEN:''},db)
  expect(calls).toBeGreaterThan(15);expect(report.overall).toBe('attention');expect(report.migration.can_apply).toBe(false)
  expect(report.checks.find(c=>c.name==='deals').code).toBe('42703');expect(report.checks.find(c=>c.name==='photo').status).toBe('error')

@@ -74,10 +74,11 @@ export async function diagnostics(env,db) {
   const environment=environmentKeys.map(name=>({name,configured:Boolean(env[name])}))
   let target=null,configurationError=null
   try {target=projectRef(env)} catch(e) {configurationError=e.message}
-  // HEAD/limit-zero probes inspect schema access only, never fetch other members' business rows.
+  // GET with limit zero returns structured PostgREST errors but no business rows.
+  // HEAD omits the error body, hiding missing-column codes behind UNAVAILABLE.
   for(let i=0, entries=Object.entries(requiredTables);i<entries.length;i+=4) {
     await Promise.all(entries.slice(i,i+4).map(async([table,columns])=>{
-      try {const r=await db.admin.from(table).select(columns,{head:true}).limit(0);checks.push({name:table,group:'資料表／欄位',...(r.error?failure(r.error):{status:'ok',message:'API 結構可讀'})})}
+      try {const r=await db.admin.from(table).select(columns).limit(0);checks.push({name:table,group:'資料表／欄位',...(r.error?failure(r.error):{status:'ok',message:'API 結構可讀'})})}
       catch {checks.push({name:table,group:'資料表／欄位',...failure()})}
     }))
   }
