@@ -1,0 +1,27 @@
+import { z } from 'zod'
+const text = z.string().max(10000).nullable().optional()
+const short = z.string().max(200).nullable().optional()
+const money = z.number().finite().min(0).max(1e12).nullable().optional()
+const tags = z.array(z.string().trim().min(1).max(30)).max(20).transform(a => [...new Set(a)])
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional()
+const currency = z.string().regex(/^[A-Z]{3}$/).nullable().optional()
+export const riskItem = z.object({ key: z.string().regex(/^[a-z0-9_]{1,60}$/), label: z.string().min(1).max(100), enabled: z.boolean(), deduction: z.number().int().min(0).max(100) }).strict()
+export const bands = z.array(z.object({ ratio: z.number().min(0).max(10000), score: z.number().min(0).max(100) }).strict()).min(1).max(30).refine(a => a[0].ratio === 0 && a.every((x, i) => !i || x.ratio > a[i-1].ratio), '級距需從 0 起，比例不可重複且需遞增')
+export const weightsSchema = z.object(Object.fromEntries(['value','fit','stage','risk','history'].map(k => [k+'_weight', z.number().finite().min(0).max(10000)]))).strict().refine(o => Object.values(o).some(n => n > 0), '至少一項權重大於 0')
+export const resources = {
+  sponsors: z.object({ name: z.string().trim().min(1).max(200), phone: short, email: z.union([z.email(), z.literal('')]).nullable().optional(), tags: tags.default([]) }),
+  deals: z.object({ sponsor_id: z.uuid(), product_name: short, product_type: short, category_tags: tags.default([]), offer_raw_text: text, platform: short, content_format: short, quantity: z.number().int().min(0).max(100000).nullable().optional(), delivery_date: date, publish_date: date, license_media: tags.default([]), license_region: short, license_duration: short, ad_usage: z.boolean().nullable().optional(), account_boost_permission: z.boolean().nullable().optional(), revision_limit: z.number().int().min(0).nullable().optional(), competitor_restriction: text, cancellation_terms: text, other_requirements: text, proposed_amount: money, proposed_currency: currency, final_amount: money, final_currency: currency, payment_terms: text, status: z.enum(['negotiating','collaborated','declined']), collab_date: date, decline_reason: text, stage_value_score: z.number().int().min(0).max(10).nullable().optional(), risk_flags: z.array(z.string().max(60)).max(40).default([]), notes: text }).refine(d => d.status !== 'collaborated' || d.collab_date, '已合作案件需填合作日期').refine(d => d.proposed_amount == null || d.proposed_currency, '提案金額需指定幣別').refine(d => d.final_amount == null || d.final_currency, '成交金額需指定幣別'),
+  note_categories: z.object({ name: z.string().trim().min(1).max(100) }),
+  sponsor_notes: z.object({ sponsor_id: z.uuid(), category_id: z.uuid().nullable().optional(), content: z.string().min(1).max(10000) }),
+  base_price_rules: z.object({ content_format: z.string().min(1).max(100), currency: z.string().regex(/^[A-Z]{3}$/), min_acceptable: z.number().min(0), target_price: z.number().positive(), ideal_price: z.number().min(0), score_bands: bands.nullable().optional() }).refine(d => d.min_acceptable <= d.target_price && d.target_price <= d.ideal_price, '價格需為最低 ≤ 基準 ≤ 理想'),
+  deal_decisions: z.object({ deal_id: z.uuid(), direction: z.enum(['accept','negotiate','decline']), reasoning: text, reply_draft: text }),
+  deal_outcomes: z.object({ deal_id: z.uuid(), final_conditions: z.object({ summary: text }), actual_hours: money, publish_result: text }),
+}
+export const settings = {
+  profile: z.object({ nickname: short, professional_tags: tags }),
+  context: z.object({ platform: short, account_handle: short, content_type: short, audience_region: short, audience_language: short, account_stage: z.enum(['cold_start','growth','mature']).nullable().optional(), goals: text, time_budget: short, production_cost: money }),
+  preferences: z.object({ preferred_category_tags: tags, blacklist_category_tags: tags, risk_check_items: z.array(riskItem).max(40) }),
+  weights: weightsSchema,
+  rules: z.object({ value_bands: bands, risk_check_items: z.array(riskItem).max(40) }),
+}
+export const memberSchema = z.object({ request_id: z.uuid(), username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,32}$/), email: z.email().toLowerCase(), nickname: z.string().min(1).max(100), role: z.enum(['member','admin']).default('member') })

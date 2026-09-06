@@ -1,0 +1,6 @@
+/z/
+.env
+
+# Local administrator bootstrap contains credentials
+*.sql
+

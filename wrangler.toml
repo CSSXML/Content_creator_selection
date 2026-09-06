@@ -1,0 +1,4 @@
+name = "counter"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-09-05"
+# Configure secrets in Cloudflare Pages settings. No credentials or migrations here.
