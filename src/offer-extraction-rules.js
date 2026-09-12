@@ -2,6 +2,7 @@ import {platformMentions,exclusivityConfidence} from './offer-term-confidence.js
 // Conservative English invitation rules. Never infer a currency from a bare dollar sign.
 const durationPattern=String.raw`(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:days?|months?|years?)`
 export const durationIn=text=>text?.match(new RegExp(durationPattern,'i'))?.[0]
+const usageDuration=text=>durationIn(text)||text?.match(/in perpetuity|perpetual|forever|without time limitation|永久/i)?.[0]
 const flat=text=>text.replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim()
 const monthPattern='January|February|March|April|May|June|July|August|September|October|November|December'
 const datePattern=new RegExp(`\\b(${monthPattern})\\s+(\\d{1,2})(?:\\s*[–—-]\\s*(\\d{1,2}))?(?:,?\\s+(20\\d{2}))?`,'i')
@@ -38,8 +39,11 @@ export function parseEnglishInvitation(raw){
  const add=(label,value,status='explicit')=>{if(value)rows.push({label,value,status})}
  // Brand anchors: collaboration phrase, subject and signature corroboration.
  const anchor=text.match(/(?:collaborat(?:e|ion) with)\s+([A-Z][\w&-]*(?:\s+[A-Z][\w&-]*){0,3})/)?.[1]||text.match(/participate in\s+([A-Z][\w&-]*)'s/)?.[1]||text.match(/(?:Opportunity\s*[–—-]\s*)([A-Z][\w&-]*(?:\s+[A-Z][\w&-]*)*?)(?=\s+Campaign)/)?.[1]
+ const ownerBrand=text.match(/\b([A-Z][\w&-]*(?:\s+[A-Z][\w&-]*){0,2})-owned\s+(?:Instagram|TikTok|social)/)?.[1]
+ const representedBrand=text.match(/(?:on behalf of|brand is|brand named)\s+([A-Z][\w&-]*(?:\s+[A-Z][\w&-]*){0,2})/)?.[1]
  const signature=raw.trim().split(/\r?\n/).filter(l=>l.trim()).at(-1)?.trim()
- const brand=anchor&&signature?.startsWith(anchor)&&signature.length<100?signature:anchor
+ const identity=anchor||ownerBrand||representedBrand
+ const brand=identity&&signature?.startsWith(identity)&&signature.length<100?signature:identity
  add('合作品牌',brand)
  const product=text.match(/(?:highlight our|launch of our new|introduc(?:e|ing) our(?: new)?)\s+(.+?)(?=\s+and\s|[.!?])/i)?.[1]
  if(product){values.product_name=product;add('產品名稱',product)}
@@ -79,14 +83,14 @@ export function parseEnglishInvitation(raw){
  const payment=sentences.find(s=>/\bpayment\b|\bnet\s*(?:30|45|60|90)\b/i.test(s));if(payment){values.payment_terms=payment; if(/\d+\s+days|net\s*\d+/i.test(payment))add('付款條件',payment)}
  const organic=sentences.find(s=>/repost|organic/i.test(s)),paid=sentences.find(s=>/paid social|paid advertising|paid ads|paid usage|paid media|digital marketing/i.test(s))
  // Keep scopes separate in persisted text; a duration on organic never covers paid use.
- const organicDuration=organic&&durationIn(organic.split(/(?:and|but)\s+(?:use|paid|we would)/i)[0]),paidIndex=sentences.indexOf(paid),paidFollow=sentences[paidIndex+1]
+ const organicDuration=organic&&usageDuration(organic.split(/(?:and|but)\s+(?:use|paid|we would)/i)[0]),paidIndex=sentences.indexOf(paid),paidFollow=sentences[paidIndex+1]
  const paidText=paid?(paid+(paidFollow&&/paid usage|usage period|usage duration|additional.*fee|duration.*fee|reach out separately|contact you separately/i.test(paidFollow)?' '+paidFollow:'')):null
  const paidExcluded=Boolean(paidText&&/paid (?:media|usage|advertising)(?: usage)?\s+is not included/i.test(paidText))
  const paidDeferred=paidExcluded||Boolean(paidText&&/(?:not currently planning|not (?:currently )?authorized|no paid (?:ads|usage))/i.test(paidText)&&/(?:later|separately|before using|if (?:that|we))/i.test(paidText))
- const paidDuration=!paidDeferred&&paidText&&durationIn(paid===organic?paidText.slice(paidText.search(/paid social|paid advertising|digital marketing/i)):paidText)
+ const paidDuration=!paidDeferred&&paidText&&usageDuration(paid===organic?paidText.slice(paidText.search(/paid social|paid advertising|digital marketing/i)):paidText)
  const paidFeePending=Boolean(!paidDeferred&&paidText&&/(?:fee|pricing|cost)/i.test(paidText)&&/(?:not (?:yet )?(?:finalized|agreed|determined)|to be (?:finalized|agreed|determined|discussed)|tbd|pending|not yet been finalized)/i.test(paidText))
  if(organic||paid){values.license_media=[...(organic?['Organic reposting']:[]),...(paid?[paidDeferred?'Paid: not authorized':'Paid / digital marketing']:[])];values.license_duration=[...(organicDuration?['Organic: '+organicDuration]:[]),...(paidDuration?['Paid: '+paidDuration]:[]),...(paidDeferred?['Paid: not currently authorized']:paid&&organicDuration&&!paidDuration?['Paid: 未定']:[]),...(paidFeePending?['Paid fee: 未定']:[])].join('\n')||undefined;if(paidDeferred)values.ad_usage=false;else if(paid&&/paid social|paid advertising/i.test(paid)&&!/option|would like/i.test(paid))values.ad_usage=true}
- const genericUsage=sentences.find(s=>/usage rights/i.test(s)),genericDuration=durationIn(genericUsage)
+ const genericUsage=sentences.find(s=>/usage rights/i.test(s)),genericDuration=usageDuration(genericUsage)
  if(!organic&&!paid&&genericUsage){values.license_media=['Usage rights'];if(genericDuration)values.license_duration=genericDuration;add('授權條件',genericUsage,genericDuration?'explicit':'partial')}
  if(organicDuration)add('Organic usage',organic)
  if(paidDeferred)add(paidExcluded?'Paid media':'Paid advertising','目前未授權；若品牌未來需要，將另行協商期限與費用。')
@@ -114,6 +118,7 @@ export function parseEnglishInvitation(raw){
   if(policy){values.other_requirements=[values.other_requirements,'Revision policy: '+policy].filter(Boolean).join('\n');add('修改條件',policy,'partial')}
   else add('修改次數',String(values.revision_limit))
  }
+ if(!revision){const unlimited=sentences.find(s=>/\bunlimited revisions?|no limit on revisions?\b/i.test(s));if(unlimited){values.other_requirements=[values.other_requirements,'Revision policy: '+unlimited].filter(Boolean).join('\n');add('修改條件',unlimited)}}
  return {values,brand,rows}
 }
 // Recomputed from editable saved fields, rather than stale extraction metadata.
