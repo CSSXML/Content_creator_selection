@@ -21,7 +21,16 @@ await page.route('**/api/**',async route=>{
  }catch(e){await route.fulfill({status:400,json:{error:e.message}})}
 })
 try{
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByLabel('品牌名稱',{exact:true}).waitFor();await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'請先建立品牌'}).first().waitFor();if(postAttempts)throw Error('Submitted without sponsor')
+ await page.goto('http://127.0.0.1:5173/offers/new');await page.getByLabel('品牌名稱',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.locator('input[type=file]').setInputFiles({name:'brief.pdf',mimeType:'application/pdf',buffer:Buffer.from('fixture')});await page.getByRole('status').filter({hasText:'PDF / Word 解析尚未串接'}).waitFor();await page.locator('input[type=file]').setInputFiles({name:'brief.txt',mimeType:'text/plain',buffer:Buffer.from('產品名稱：文字文件')});if(await page.getByLabel('貼上的邀約內容').inputValue()!=='產品名稱：文字文件')throw Error('Text brief read failed');await page.getByRole('button',{name:'試用範例邀約'}).click();await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('button',{name:'套用至空白欄位'}).click();
+ if(await page.getByLabel('品牌提案金額',{exact:true}).inputValue()!=='18000')throw Error('Extraction failed');
+ await page.getByRole('button',{name:'接受',exact:true}).click();await page.getByRole('button',{name:'產生示範評估'}).click();await page.getByRole('heading',{name:'建議：談判',exact:false}).waitFor();
+ if(await page.getByLabel('階段效益（0–10 分）').count())throw Error('Manual stage input remains');
+ await page.getByLabel('產品名稱',{exact:true}).fill('保留草稿');if(await page.locator('.offer-recommendation').count())throw Error('Stale evaluation remains');
+ for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:1000});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Offer overflow '+width)}
+ await page.screenshot({path:'z/offer-assistant-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:'z/offer-assistant-mobile.png',fullPage:true});await page.setViewportSize({width:1440,height:1000});
+ await page.getByLabel('提案幣別',{exact:true}).fill('');
+ await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'請先建立品牌'}).first().waitFor();if(postAttempts)throw Error('Submitted without sponsor')
  await page.getByLabel('品牌名稱',{exact:true}).fill('新品牌');await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor()
  await page.getByLabel('產品名稱',{exact:true}).fill('新邀約');await page.getByLabel('品牌提案金額',{exact:true}).fill('12000');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'提案金額需指定幣別'}).first().waitFor();if(postAttempts)throw Error('Invalid offer submitted')
  await page.getByLabel('提案幣別',{exact:true}).fill('twd');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'fixture write failure'}).first().waitFor();if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='新邀約')throw Error('Draft lost after rejected write')
