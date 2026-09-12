@@ -41,12 +41,15 @@ export const termGroups=[
  {key:'rights',label:'授權與內容限制',keys:['license_duration','license_media','revision_limit','competitor_restriction'],missing:'需補充授權、修改次數或排他條款'}
 ]
 export function missingFields(model,group){
- if(group.key==='deliverables')return [...['content_format','quantity'].filter(k=>!present(model[k])),...(!present(model.delivery_date)&&!present(model.publish_date)&&!/(發布|交付|草稿|deadline|draft)/i.test(model.other_requirements||'')?['delivery_date']:[])]
- return [...group.keys.filter(k=>k!=='license_media'&&!present(model[k])),...(group.key==='payment'&&present(model.payment_terms)&&unclearPayment(model)?['payment_terms']:[]),...(group.key==='rights'&&scopedTerms(model).paidUnknown?['license_duration']:[]),...(group.key==='rights'&&scopedTerms(model).exclusivityUnknown?['competitor_restriction']:[])]
+ if(group.key==='deliverables')return [...(scopedTerms(model).draftApproximate?['other_requirements']:[]),...['content_format','quantity'].filter(k=>!present(model[k])),...(!present(model.delivery_date)&&!present(model.publish_date)&&!/(發布|交付|草稿|deadline|draft)/i.test(model.other_requirements||'')?['delivery_date']:[])]
+ return [...group.keys.filter(k=>k!=='license_media'&&!present(model[k])),...(group.key==='payment'&&present(model.payment_terms)&&unclearPayment(model)?['payment_terms']:[]),...(group.key==='rights'&&(scopedTerms(model).paidUnknown||scopedTerms(model).websiteUnknown)?['license_duration']:[]),...(group.key==='rights'&&scopedTerms(model).revisionPartial?['other_requirements']:[]),...(group.key==='rights'&&scopedTerms(model).exclusivityUnknown?['competitor_restriction']:[])]
 }
 export function uncertainTerms(model){
  const scoped=scopedTerms(model)
  return [
+  ...(scoped.revisionPartial?[{key:'counter_revision_policy',field:'other_requirements',state:'PARTIALLY_SPECIFIED',title:'修改條件部分明確',description:`一般包含 ${model.revision_limit} 輪修改；額外的事實修正範圍與次數仍可確認。`}]:[]),
+  ...(scoped.websiteUnknown?[{key:'counter_website',field:'license_duration',state:'PARTIALLY_SPECIFIED',title:'Website usage 起訖待確認',description:'已提出網站使用範圍；during the campaign 尚未定義確切使用起訖。'}]:[]),
+  ...(scoped.draftApproximate?[{key:'counter_draft_timing',field:'other_requirements',state:'PARTIALLY_SPECIFIED',title:'草稿時程為約略時間',description:'已保留發布前的相對時程，確切交稿時間可再確認。'}]:[]),
   ...(scoped.paidUnknown?[{key:"counter_paid_usage",field:"license_duration",title:scoped.paidFeeUnknown?"Paid advertising 授權條件未定":"Paid advertising 授權期限未定",description:scoped.paidFeeUnknown?(scoped.paidDurationUnknown?"Paid social advertising 已提出，但使用期限與額外授權費用尚未確定。":"Paid advertising 使用期限已有約定，但額外授權費用尚未確定。") :"Organic 授權已有期限，但付費廣告的使用期限仍未確定。"}]:[]),
   ...(scoped.exclusivityUnknown?[{key:"counter_exclusivity",field:"competitor_restriction",title:"競品限制期間需要確認",description:"Campaign period 尚未定義明確起訖日期，發布截止日不等同排他期間。"}]:[]),
   ...(!present(model.revision_limit)?[{key:'counter_revision',field:'revision_limit',title:'修改次數未設定',description:/request (?:reasonable )?(?:revisions|edits)|要求修改/i.test(model.offer_raw_text||'')?'品牌提到可能要求修改，但沒有說明修改次數上限。':'邀約中未找到明確的修改次數上限。'}]:[]),
@@ -72,7 +75,7 @@ export function extractInvitation(text,fields){
  const rows=natural.rows.length?natural.rows:[...(brand?[{label:'合作品牌',value:brand}]:[]),...Object.entries(values).filter(([k])=>k!=='offer_raw_text').map(([k,v])=>({label:fields.find(f=>f.key===k)?.label||k,value:Array.isArray(v)?v.join('、'):v}))]
  const uncertainties=uncertainTerms(values)
  {for(const g of termGroups)for(const field of missingFields(values,g)){if(!uncertainties.some(u=>u.field===field))uncertainties.push({key:field,field,title:`${fields.find(f=>f.key===field)?.label||field}待補充`,description:'邀約中未找到可確認的條件。'})}}
- return {values,brand,rows,uncertainties,demo}
+ return {values,brand,rows:rows.map(r=>({...r,state:r.status==='partial'?'PARTIALLY_SPECIFIED':'CONFIRMED'})),uncertainties:uncertainties.map(u=>({...u,state:u.state||(['counter_paid_usage','counter_exclusivity'].includes(u.key)?'PARTIALLY_SPECIFIED':'MISSING')})),demo}
 }
 // A pure merge plan makes conflict preservation independently testable.
 export function planExtraction(model,extraction,sponsors=[]){

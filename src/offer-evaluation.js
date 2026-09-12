@@ -18,6 +18,9 @@ export function evaluateOffer(model,context={},risks=[],choices={}){
  const negotiate=uncertainties.length||permanent||issues.length||incomplete||customUnknown
  const reject=overloaded&&permanent&&choices.counter_perpetual==='希望重新談判'
  const priorities=[
+  ...(uncertainties.some(u=>u.key==='counter_revision_policy')?['確認額外事實修正的適用範圍與次數。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_website')?['確認網站片段的使用起訖與範圍。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_draft_timing')?['依發布時間確認確切草稿交付日。']:[]),
   ...(!present(model.license_duration)||permanent?['將內容授權限制為 90 天，並列明使用媒體。']:[]),
   ...(uncertainties.some(u=>u.key==='counter_paid_usage')?['明訂 paid advertising 的授權期限與費用，與 organic 授權分開。']:[]),
   ...(uncertainties.some(u=>u.key==='counter_exclusivity')?['確認競品限制的開始與結束日期。']:[]),

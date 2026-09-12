@@ -124,3 +124,47 @@ describe('GlowHaus natural phrasing and deferred paid authorization',()=>{
   expect(r.brand).toBe('BrightLab');expect(r.values.proposed_amount).toBe(1500);expect(r.uncertainties).toEqual([])
  })
 })
+// Composite fixture retains the supplied Aura clauses and the other stated commercial terms.
+const aura=readFileSync(new URL('./fixtures/aura-invitation.txt',import.meta.url),'utf8')
+describe('Aura semantic extraction and three-state terms',()=>{
+ it('preserves compound deliverables and separates all three timing concepts',()=>{
+  const r=extractInvitation(aura,caseFields),m=r.values
+  expect(m.content_format).toBe('1 TikTok short-form video + 1 Instagram Reel + 2 Instagram Story frames')
+  expect(m.quantity).toBe(4);expect(m.platform).toBe('TikTok, Instagram');expect(m.proposed_amount).toBe(1100);expect(m.proposed_currency).toBe('USD')
+  expect(r.rows.find(r=>r.label==='Launch window')).toMatchObject({value:'Week of November 9, 2026',state:'CONFIRMED'})
+  expect(m.publish_date).toBe('2026-11-13');expect(m.delivery_date).toBeUndefined()
+  expect(r.rows.find(r=>r.label==='Draft timing')).toMatchObject({value:'approximately one week before posting',state:'PARTIALLY_SPECIFIED'})
+  expect(m.other_requirements).toContain('Draft timing: approximately one week before posting')
+ })
+ it('preserves partial revision policy, website usage and explicitly excluded paid media',()=>{
+  const r=extractInvitation(aura,caseFields),m=r.values
+  expect(m.revision_limit).toBe(1);expect(m.other_requirements).toContain('additional minor changes')
+  expect(r.rows.find(r=>r.label==='修改條件').state).toBe('PARTIALLY_SPECIFIED')
+  expect(r.rows.find(r=>r.label==='Website usage')).toMatchObject({status:'partial',state:'PARTIALLY_SPECIFIED'})
+  expect(m.license_duration).toContain('Website: during the campaign');expect(m.license_duration).toContain('Organic: 3 months');expect(m.ad_usage).toBe(false)
+  expect(r.rows.find(r=>r.label==='Paid media').state).toBe('CONFIRMED')
+  expect(m.payment_terms).toContain('Net 30 after invoice receipt');expect(m.competitor_restriction).toContain('10 days before the first Aura post through 10 days after the last Aura post')
+  expect(r.uncertainties.map(u=>u.key).sort()).toEqual(['counter_draft_timing','counter_revision_policy','counter_website'])
+  expect(r.uncertainties.every(u=>u.state==='PARTIALLY_SPECIFIED')).toBe(true)
+  const saved=JSON.parse(JSON.stringify(resources.deals.parse({...m,status:'negotiating',sponsor_id:'10000000-0000-4000-8000-000000000001'})))
+  expect(uncertainTerms(saved).map(u=>u.key).sort()).toEqual(r.uncertainties.map(u=>u.key).sort())
+  expect(evaluateOffer(saved).metrics).toContainEqual(['風險程度','中等'])
+ })
+ it('distinguishes missing, bounded and qualified revisions',()=>{
+  const parse=t=>extractInvitation(t,caseFields)
+  expect(parse('We may request revisions.').uncertainties.find(u=>u.key==='counter_revision').state).toBe('MISSING')
+  expect(parse('Up to two rounds of revisions.').rows.find(r=>r.label==='修改次數').state).toBe('CONFIRMED')
+  expect(parse('One round of revisions, with additional factual corrections if needed.').rows.find(r=>r.label==='修改條件').state).toBe('PARTIALLY_SPECIFIED')
+ })
+ it('never borrows a posting date earlier in the same sentence for the draft',()=>{
+  const m=parseEnglishInvitation('The posting window is November 9–13, 2026. Content will be live by November 13, and we would like a draft approximately one week beforehand.').values
+  expect(m.publish_date).toBe('2026-11-13');expect(m.delivery_date).toBeUndefined()
+ })
+ it('keeps YouTube Short and rejects truncation of unsupported hyphenated types',()=>{
+  expect(parseEnglishInvitation('We request one YouTube Short and one short-form video on TikTok.').values.content_format).toBe('1 YouTube Short + 1 TikTok short-form video')
+ })
+ it('does not flag excluded paid media even without organic usage',()=>{
+  const m=parseEnglishInvitation('At this stage, paid media usage is not included.').values
+  expect(m.ad_usage).toBe(false);expect(uncertainTerms(m).some(u=>u.key==='counter_paid_usage')).toBe(false)
+ })
+})

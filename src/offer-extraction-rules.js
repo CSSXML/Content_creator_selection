@@ -32,35 +32,62 @@ export function parseEnglishInvitation(raw){
  if(product){values.product_name=product;add('產品名稱',product)}
  const platforms=[...new Set([...text.matchAll(/\b(TikTok|Instagram|YouTube|Facebook|Threads)\b/gi)].map(m=>({tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',facebook:'Facebook',threads:'Threads'}[m[1].toLowerCase()])))];if(platforms.length){values.platform=platforms.join(', ');add('平台',values.platform)}
  const numbers={one:1,two:2,three:3,four:4,five:5,a:1,an:1}
- const items=[...text.matchAll(/\b(\d+|one|two|three|four|five|a|an)\s+((?:(?:TikTok|Instagram|YouTube|Facebook|Threads)\s*)?(?:Story frames?|Stories|Story|Reels?|posts?|videos?|Shorts?)|TikTok)\b(?:\s*\(([^)]*(?:seconds|秒)[^)]*)\))?(?:\s+on\s+(Instagram|TikTok|YouTube|Facebook|Threads))?/gi)].map(m=>({quantity:numbers[m[1].toLowerCase()]??Number(m[1]),format:/^TikTok$/i.test(m[2])?'TikTok video':m[4]?`${m[4]} ${m[2]}`:m[2],length:m[3]})).filter(m=>m.quantity<=100000)
+ const items=[...text.matchAll(/\b(\d+|one|two|three|four|five|a|an)\s+((?:(?:TikTok|Instagram|YouTube|Facebook|Threads)\s*)?(?:short-form videos?|Story frames?|Stories|Story|Reels?|posts?|videos?|Shorts?)(?!-)|TikTok)\b(?:\s*\(([^)]*(?:seconds|秒)[^)]*)\))?(?:\s+on\s+(Instagram|TikTok|YouTube|Facebook|Threads))?/gi)].map(m=>({quantity:numbers[m[1].toLowerCase()]??Number(m[1]),format:/^TikTok$/i.test(m[2])?'TikTok video':m[4]?`${m[4]} ${m[2]}`:m[2],length:m[3]})).filter(m=>m.quantity<=100000)
  if(items.length){values.quantity=items.reduce((sum,m)=>sum+m.quantity,0);values.content_format=items.map(m=>`${m.quantity} ${m.format}${m.length?' ('+m.length+')':''}`).join(' + ');add('交付內容',values.content_format.replaceAll(' + ','\n'))}
  const feeSentence=sentences.find(s=>/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i.test(s))?.split(/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i).slice(1).join(' ')
  const money=feeSentence?.match(/(?:(USD|TWD|EUR|GBP|CAD|AUD)\s*)?([$€£])?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(USD|TWD|EUR|GBP|CAD|AUD)?/i)
  if(money){values.proposed_amount=Number(money[3].replaceAll(',',''));const currency=money[1]||money[4]||({'€':'EUR','£':'GBP'}[money[2]]);if(currency)values.proposed_currency=currency.toUpperCase();add('報酬',`${values.proposed_currency||'幣別待確認'} ${money[2]||''}${money[3]}`,currency?'explicit':'partial')}
  const benefit=sentences.find(s=>/complimentary products|retail value|at no cost/i.test(s));if(benefit){const amount=benefit.match(/(?:approximately|retail value:?)[^$\d]*\$?([\d,]+)/i)?.[1];values.expected_benefit=amount?`${product&&benefit.includes(product)?product:'免費產品'}（價值約 $${amount}）`:benefit;add('額外效益',values.expected_benefit)}
- const publishSentence=sentences.find(s=>/published by|go live(?: sometime)? (?:by|between|from)|published (?:between|from)|publish(?:ing)? deadline|(?:posting|publishing) window/i.test(s))
- const publish=dateFrom(publishSentence),draftSentence=sentences.find(s=>/(?:draft|first cut|initial version|preview|submit by)/i.test(s)&&(/no later than|due|submit|before posting|\bby\b/i.test(s)))
- const draft=dateFrom(draftSentence,publish?.label.match(/20\d{2}/)?.[0]);const relative=draftSentence?.match(/(?:at least\s+)?\d+\s+days?\s+before\s+(?:posting|publication)/i)?.[0]
+ // Anchor each date to its own clause, not the first date anywhere in a mixed sentence.
+ const launchSentence=sentences.find(s=>/week of.+launch|launch.+week of/i.test(s))
+ const launch=dateFrom(launchSentence),launchYear=launch?.label.match(/20\d{2}/)?.[0]
+ const postingCue=/published (?:by|between|from)|go live(?: sometime)? (?:by|between|from)|live by|post by|publish(?:ing)? deadline|(?:posting|publishing) window/i
+ const postingSentences=sentences.filter(s=>postingCue.test(s))
+ const publishSentence=postingSentences.find(s=>/live by|post by|published by/i.test(s))||postingSentences[0]
+ const postingClause=publishSentence?.slice(publishSentence.search(postingCue)).split(/,?\s+and\s+(?:we|you|I)\b/i)[0]
+ const publish=dateFrom(postingClause,launchYear||postingSentences.map(s=>s.match(/20\d{2}/)?.[0]).find(Boolean))
+ const draftCue=/\b(?:drafts?|first cut|initial version|preview|submit by)\b/i
+ const draftSentence=sentences.find(s=>draftCue.test(s))
+ const draftClause=draftSentence?.slice(draftSentence.search(draftCue)).split(/,?\s+and\s+(?:we|you|I)\b/i)[0]
+ const draft=dateFrom(draftClause,publish?.label.match(/20\d{2}/)?.[0]||launchYear)
+ const relative=draftClause?.match(/(?:(?:at least|approximately|about)\s+)?(?:\d+|one|two|three|a)\s+(?:days?|weeks?)\s+(?:beforehand|before\s+(?:posting|publication))/i)?.[0]?.replace(/beforehand/i,'before posting')
  if(publish?.iso)values.publish_date=publish.iso
  if(draft?.iso)values.delivery_date=draft.iso
- const timing=[];if(publish){add('發布日期',publish.label);timing.push('發布期間：'+publish.label)}if(draft||relative){add('Draft deadline',draft?.label||relative);timing.push('Draft deadline：'+(draft?.label||relative))}if(timing.length)values.other_requirements=timing.join('\n')
+ const timing=[]
+ if(launch){add('Launch window','Week of '+launch.label);timing.push('Launch window: Week of '+launch.label)}
+ if(publish){add('發布日期',publish.label);timing.push('發布期間：'+publish.label)}
+ if(draft||relative){const approximate=relative&&/approximately|about/i.test(relative);add(approximate?'Draft timing':'Draft deadline',draft?.label||relative,approximate?'partial':'explicit');timing.push((approximate?'Draft timing: ':'Draft deadline：')+(draft?.label||relative))}
+ if(timing.length)values.other_requirements=timing.join('\n')
  const payment=sentences.find(s=>/\bpayment\b|\bnet\s*(?:30|45|60|90)\b/i.test(s));if(payment){values.payment_terms=payment; if(/\d+\s+days|net\s*\d+/i.test(payment))add('付款條件',payment)}
- const organic=sentences.find(s=>/repost|organic/i.test(s)),paid=sentences.find(s=>/paid social|paid advertising|paid ads|paid usage|digital marketing/i.test(s))
+ const organic=sentences.find(s=>/repost|organic/i.test(s)),paid=sentences.find(s=>/paid social|paid advertising|paid ads|paid usage|paid media|digital marketing/i.test(s))
  // Keep scopes separate in persisted text; a duration on organic never covers paid use.
  const organicDuration=organic&&durationIn(organic.split(/(?:and|but)\s+(?:use|paid|we would)/i)[0]),paidIndex=sentences.indexOf(paid),paidFollow=sentences[paidIndex+1]
  const paidText=paid?(paid+(paidFollow&&/paid usage|usage period|usage duration|additional.*fee|duration.*fee|reach out separately|contact you separately/i.test(paidFollow)?' '+paidFollow:'')):null
- const paidDeferred=Boolean(paidText&&/(?:not currently planning|not (?:currently )?authorized|no paid (?:ads|usage))/i.test(paidText)&&/(?:later|separately|before using|if (?:that|we))/i.test(paidText))
+ const paidExcluded=Boolean(paidText&&/paid (?:media|usage|advertising)(?: usage)?\s+is not included/i.test(paidText))
+ const paidDeferred=paidExcluded||Boolean(paidText&&/(?:not currently planning|not (?:currently )?authorized|no paid (?:ads|usage))/i.test(paidText)&&/(?:later|separately|before using|if (?:that|we))/i.test(paidText))
  const paidDuration=!paidDeferred&&paidText&&durationIn(paid===organic?paidText.slice(paidText.search(/paid social|paid advertising|digital marketing/i)):paidText)
  const paidFeePending=Boolean(!paidDeferred&&paidText&&/(?:fee|pricing|cost)/i.test(paidText)&&/(?:not (?:yet )?(?:finalized|agreed|determined)|to be (?:finalized|agreed|determined|discussed)|tbd|pending|not yet been finalized)/i.test(paidText))
  if(organic||paid){values.license_media=[...(organic?['Organic reposting']:[]),...(paid?[paidDeferred?'Paid: not authorized':'Paid / digital marketing']:[])];values.license_duration=[...(organicDuration?['Organic: '+organicDuration]:[]),...(paidDuration?['Paid: '+paidDuration]:[]),...(paidDeferred?['Paid: not currently authorized']:paid&&organicDuration&&!paidDuration?['Paid: 未定']:[]),...(paidFeePending?['Paid fee: 未定']:[])].join('\n')||undefined;if(paidDeferred)values.ad_usage=false;else if(paid&&/paid social|paid advertising/i.test(paid)&&!/option|would like/i.test(paid))values.ad_usage=true}
  const genericUsage=sentences.find(s=>/usage rights/i.test(s)),genericDuration=durationIn(genericUsage)
  if(!organic&&!paid&&genericUsage){values.license_media=['Usage rights'];if(genericDuration)values.license_duration=genericDuration;add('授權條件',genericUsage,genericDuration?'explicit':'partial')}
  if(organicDuration)add('Organic usage',organic)
- if(paidDeferred)add('Paid advertising','目前未授權；若品牌未來需要，將另行協商期限與費用。')
+ if(paidDeferred)add(paidExcluded?'Paid media':'Paid advertising','目前未授權；若品牌未來需要，將另行協商期限與費用。')
  else if(paid&&organicDuration)add('Paid advertising',[paidDuration||'使用範圍已提出，期限未定',...(paidFeePending?['額外授權費用未定']:[])].join('；'),paidDuration&&!paidFeePending?'explicit':'partial')
+ const website=sentences.find(s=>/\bwebsite\b/i.test(s)&&/feature|use|clip|content/i.test(s))
+ if(website){
+  const period=durationIn(website)||website.match(/during the campaign/i)?.[0]
+  values.license_media=[...(values.license_media||[]),'Website: content clip']
+  values.license_duration=[values.license_duration,...(period?['Website: '+period]:[])].filter(Boolean).join('\n')||undefined
+  add('Website usage',website,durationIn(website)?'explicit':'partial')
+ }
  const exclusivity=sentences.find(s=>/competing\s+(?:[\w/-]+\s+){0,8}brands|competitor|other\s+(?:[\w/-]+\s+){0,8}brands/i.test(s));if(exclusivity){values.competitor_restriction=exclusivity;add('競品限制',exclusivity,/during the campaign period/i.test(exclusivity)?'partial':'explicit')}
- const revision=text.match(/(?:up to|maximum of|at most|no more than)\s+(\d+|one|two|three)\s+(?:rounds? of\s+)?(?:reasonable\s+)?(?:revisions?|edits?|revision rounds?)/i)||text.match(/(\d+)\s+(?:revision rounds?|rounds? of revisions?)\s+(?:maximum|max|included)/i)
- if(revision){values.revision_limit=Number(revision[1])||({one:1,two:2,three:3}[revision[1].toLowerCase()])||0;add('修改次數',String(values.revision_limit))}
+ const revision=text.match(/(?:up to|maximum of|at most|no more than)\s+(\d+|one|two|three)\s+(?:rounds? of\s+)?(?:reasonable\s+)?(?:revisions?|edits?|revision rounds?)/i)||text.match(/(\d+|one|two|three)\s+(?:revision rounds?|rounds? of revisions?)\s+(?:maximum|max|included)/i)||text.match(/(?:include|includes)\s+(\d+|one|two|three)\s+rounds? of revisions?/i)||text.match(/(\d+|one|two|three)\s+rounds? of revisions?,?\s+with additional/i)
+ if(revision){
+  values.revision_limit=Number(revision[1])||({one:1,two:2,three:3}[revision[1].toLowerCase()])||0
+  const policy=sentences.find(s=>/revisions?/i.test(s)&&/additional.*(?:factual|corrections|changes)/i.test(s))
+  if(policy){values.other_requirements=[values.other_requirements,'Revision policy: '+policy].filter(Boolean).join('\n');add('修改條件',policy,'partial')}
+  else add('修改次數',String(values.revision_limit))
+ }
  return {values,brand,rows}
 }
 // Recomputed from editable saved fields, rather than stale extraction metadata.
@@ -73,7 +100,11 @@ export function scopedTerms(model){
  const paidDurationUnknown=paid&&scoped&&!durationIn(paidLine)&&!/permanent|perpetual|永久/i.test(paidLine||'')
  const paidFeeUnknown=paid&&/^\s*Paid fee\s*:\s*(?:未定|unknown|tbd|pending)/im.test(duration)
  const paidUnknown=paidDurationUnknown||paidFeeUnknown
+ const websiteLine=duration.split(/\n/).find(l=>/^Website:/i.test(l))
+ const websiteUnknown=/website/i.test(media)&&!durationIn(websiteLine)
+ const revisionPartial=model.revision_limit!=null&&/^Revision policy:.*additional.*(?:factual|corrections|changes)/im.test(model.other_requirements||'')
+ const draftApproximate=/^Draft timing:.*(?:approximately|about)/im.test(model.other_requirements||'')&&!model.delivery_date
  const restriction=model.competitor_restriction||''
  const exclusivityUnknown=/during the campaign period/i.test(restriction)&&!/(?:from|between)\s+.+\s+(?:to|and|through|until)\s+/i.test(restriction)
- return {paidUnknown,paidDurationUnknown,paidFeeUnknown,exclusivityUnknown}
+ return {paidUnknown,paidDurationUnknown,paidFeeUnknown,exclusivityUnknown,websiteUnknown,revisionPartial,draftApproximate}
 }
