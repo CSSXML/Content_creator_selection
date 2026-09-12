@@ -18,3 +18,6 @@ test-results/
 .chart-data-*/
 
 /server/runtime-migration.generated.js
+
+!all2.sql
+/tmp/

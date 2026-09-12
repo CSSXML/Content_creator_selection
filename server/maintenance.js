@@ -4,17 +4,18 @@ import migration from './runtime-migration.generated.js'
 
 const requiredTables = {
   profiles:'id,role,is_active,nickname,professional_tags,current_avatar_id',
-  sponsors:'id,owner_id,name,tags', deals:'id,owner_id,sponsor_id,risk_flags,stage_value_score',
-  base_price_rules:'id,owner_id,target_price,score_bands', creator_context:'owner_id,account_stage',
+  sponsors:'id,owner_id,name,tags', deals:'id,owner_id,sponsor_id,risk_flags,stage_value_score,expected_benefit,condition_checks,risk_checks',
+  base_price_rules:'id,owner_id,target_price,score_bands', creator_context:'owner_id,account_stage,current_audience,target_audience',
   creator_preferences:'owner_id,preferred_category_tags,blacklist_category_tags,risk_check_items',
   note_categories:'id,owner_id',sponsor_notes:'id,owner_id,category_id',
-  offer_versions:'id,owner_id,version_number',deal_decisions:'id,owner_id',deal_outcomes:'id,owner_id',
+  offer_versions:'id,owner_id,version_number',deal_decisions:'id,owner_id,offer_version_id,context_snapshot,rules_snapshot',deal_outcomes:'id,owner_id,benefit_status,reflection,next_adjustment,review_completed,performance_metrics',
+  decision_references:'decision_id,reference_deal_id,owner_id,reason',
   deal_status_history:'id,owner_id',member_avatars:'id,owner_id,status',deal_photos:'id,owner_id,slot,status',
   personal_score_weights:'owner_id,value_weight',system_score_weights:'id,value_weight',system_score_rules:'id,value_bands,risk_check_items',
   login_accounts:'owner_id,username',login_challenges:'id,code_hash,binding_hash,consumed',
   api_rate_limits:'key,window_start,hits',email_jobs:'id,status',member_requests:'id,member_id'
 }
-const functions = ['resolve_login_email','take_rate_limit','consume_challenge','reserve_photo','find_auth_user','finish_member','delete_empty_case']
+const functions = ['resolve_login_email','take_rate_limit','consume_challenge','reserve_photo','find_auth_user','finish_member','delete_empty_case','save_review_decision']
 const environmentKeys = ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_JWKS_URL','SUPABASE_MANAGEMENT_ACCESS_TOKEN','brevo_API_Key','brevo_Sender']
 const literal = value => "'"+String(value).replaceAll("'","''")+"'"
 

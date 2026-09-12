@@ -5,11 +5,11 @@ import { clients,cookie,authenticate,body,check,HttpError,rate,allRows,adminOnly
 import { authRoute } from './auth.js'
 import { imagesRoute } from './images.js'
 import { mailConfigured,sendJob } from './mail.js'
-import { resources,settings,memberSchema,weightsSchema } from '../shared/validation.js'
+import { resources,settings,memberSchema,weightsSchema,decisionInput } from '../shared/validation.js'
 import { scoreDeals } from '../shared/scoring.js'
 
 async function state(db,profile) {
-  const names=['sponsors','deals','note_categories','sponsor_notes','base_price_rules','deal_decisions','deal_outcomes','offer_versions','deal_status_history']
+  const names=['sponsors','deals','note_categories','sponsor_notes','base_price_rules','deal_decisions','deal_outcomes','offer_versions','deal_status_history','decision_references']
   const rows=await Promise.all(names.map(t=>allRows(db.user,t,profile.id)))
   const data=Object.fromEntries(names.map((k,i)=>[k,rows[i]]))
   for(const [key,table] of Object.entries({context:'creator_context',preferences:'creator_preferences',personal_weights:'personal_score_weights'})) data[key]=check(await db.user.from(table).select('*').eq('owner_id',profile.id).maybeSingle())
@@ -73,6 +73,11 @@ async function api(req,env,headers,ctx) {
   const resourceMatch=path.match(/^\/data\/([a-z_]+)(?:\/([\da-f-]+))?$/i)
   if(resourceMatch) {
     const [,table,id]=resourceMatch
+    if(table==='deal_decisions' && method==='POST') {
+      const input=decisionInput.parse(await body(req));
+      return check(await db.user.rpc('save_review_decision',{p_input:input}));
+    }
+    if(table==='deal_decisions' && method==='PUT')throw new HttpError(405,'決策採新增版本保存，不可覆寫舊版。');
     if(!resources[table]) throw new HttpError(404,'找不到此功能。')
     if(id) z.uuid().parse(id)
     if(method==='POST' || method==='PUT') {

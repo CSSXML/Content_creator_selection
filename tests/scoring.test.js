@@ -11,7 +11,7 @@ describe('personal scoring',()=>{
  it('uses a final amount of zero instead of the proposed amount',()=>expect(scoreDeals([{...deal,final_amount:0,final_currency:'USD'}],context)[0].score.scores.value).toBe(0))
  it('excludes blacklisted brands before ranking',()=>{const s=scoreDeals([deal],{...context,sponsors:[{id:'brand-a',tags:['禁區']}],preferences:{blacklist_category_tags:['禁區']}})[0].score;expect(s.excluded).toBe(true);expect(s.total).toBeNull()})
  it('declined cases never enter scoring',()=>expect(scoreDeals([{...deal,status:'declined'}],context)[0].score.total).toBeNull())
- it('caps risk deductions at zero',()=>{const c={...context,preferences:{risk_check_items:[{key:'a',enabled:true,deduction:80,label:'A'},{key:'b',enabled:true,deduction:70,label:'B'}]}};expect(scoreDeals([{...deal,risk_flags:['a','b']}],c)[0].score.scores.risk).toBe(0)})
+ it('caps risk deductions at zero',()=>{const c={...context,preferences:{risk_check_items:[{key:'a',enabled:true,deduction:80,label:'A'},{key:'b',enabled:true,deduction:70,label:'B'}]}};expect(scoreDeals([{...deal,risk_flags:['a','b'],risk_checks:{a:'issue',b:'issue'}}],c)[0].score.scores.risk).toBe(0)})
  it('respects an explicitly empty personal risk list',()=>{const c={...context,systemRules:{risk_check_items:[{key:'a',enabled:true,deduction:80}]}};expect(scoreDeals([{...deal,risk_flags:['a']}],c)[0].score.scores.risk).toBe(100)})
  it('ignores disabled checks',()=>expect(scoreDeals([{...deal,risk_flags:['a']}],{...context,preferences:{risk_check_items:[{key:'a',enabled:false,deduction:90}]}})[0].score.scores.risk).toBe(100))
  it('never includes the current case in its own history',()=>expect(scoreDeals([{...deal,status:'collaborated'}],context)[0].score.scores.history).toBe(50))

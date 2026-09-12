@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createRouter,createWebHistory } from 'vue-router'
 import App from './App.vue'
 import Auth from './pages/Auth.vue'
+import Home from './pages/Home.vue'
 import Dashboard from './pages/Dashboard.vue'
 import Records from './pages/Records.vue'
 import Case from './pages/Case.vue'
@@ -12,7 +13,7 @@ import Unavailable from './pages/Unavailable.vue'
 import {store,refresh,loadProfile} from './store.js'
 import './style.css'
 const router=createRouter({history:createWebHistory(),routes:[
- {path:'/',redirect:'/dashboard'},
+ {path:'/',alias:'/index.html',component:Home,meta:{public:true,landing:true}},
  ...['/login','/admin-login','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
  {path:'/dashboard',component:Dashboard},{path:'/reports',component:Dashboard},
  {path:'/sponsors/:id?',component:Records},
@@ -35,3 +36,5 @@ router.beforeEach(async to=>{
 })
 createApp(App).use(router).mount('#app')
 import './responsive.css'
+
+import './review.css'

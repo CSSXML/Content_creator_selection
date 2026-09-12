@@ -1,5 +1,20 @@
 # Counter
 
+## 本次更新：整合 b1 與 c1
+
+公開首頁 `/`（也支援 `/index.html`）介紹合作整理、歷史比較、決策留存與結果回顧，並提供會員登入與管理者登入。案件頁可就地建立品牌、設定報價基準、確認合作條件、引用過往案件並說明原因；保存決策時由資料庫記錄當時情境、規則與條件版本。工作台先呈現待辦，評分作為輔助；關鍵資訊未確認時不提供直接接受的建議。
+
+### 手動建立或升級資料庫
+
+1. 在目標 Supabase 專案的 SQL Editor 貼入根目錄 **`all2.sql` 的完整內容**執行。既有專案請先保留備份。
+2. 空白 Supabase 專案會建立基礎表與執行環境；已有本專題 `all.sql` 結構的專案以 `ALTER TABLE` 等增補保留資料與自訂規則。整份 SQL 包在交易中，可重複執行。它不是任意第三方 schema 的轉換器。
+3. 不必另外執行舊 `all.sql` 或 `001_runtime.sql`。`all2.sql` 不建立管理者帳密，也不重設既有帳號；新專案仍須依原有管理者初始化流程設定帳號及 Worker 環境參數。
+4. 更新程式後，到管理頁重新檢查。原有「執行資料庫增補」按鈕只處理舊執行環境版本，**不能代替手動執行 `all2.sql`**。
+
+本次未連線修改正式 Supabase、未發布網站。資料仍由使用者手動輸入，尚未串接 Instagram、訊息匯入或 AI；產品價值在於讓同一份合作資料持續用於比較、決策與回顧。
+
+驗證：`npm test`（54 項）、`npm run build`、`node tests/ui-check.mjs`、`node tests/review-ui.mjs`；另以本機 PostgreSQL 16 模擬 Supabase 基礎 schema，驗證空白建置、舊版升級、重跑保留資料、決策快照、跨會員隔離與失敗重試。正式 Supabase 的登入、郵件與 Storage 整合仍須在手動建置後驗收。
+
 依 `b1.md` 實作的品牌邀約管理平台：Vue 前端、Cloudflare Workers 後端（保留 Pages 相容設定）、Supabase Auth／PostgreSQL／Storage、Brevo API 郵件。核心評分為可解釋的規則計算，不使用 AI API。
 
 ## 手動同步 GitHub → Cloudflare Workers

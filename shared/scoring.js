@@ -1,5 +1,6 @@
+import { reviewGaps } from './review.js'
 export const dimensions = ['value', 'fit', 'stage', 'risk', 'history']
-export const labels = { value: '報價合理性', fit: '品牌契合度', stage: '階段效益', risk: '合作條件風險', history: '歷史表現' }
+export const labels = { value: '報價合理性', fit: '品牌契合度', stage: '階段效益', risk: '合作條件風險', history: '歷史評分參考' }
 export const defaultBands = [{ ratio: 0, score: 0 }, { ratio: .5, score: 30 }, { ratio: .8, score: 60 }, { ratio: 1, score: 80 }, { ratio: 1.2, score: 100 }]
 export const defaultWeights = { value_weight: 30, fit_weight: 20, stage_weight: 20, risk_weight: 15, history_weight: 15 }
 const unique = a => [...new Set(a || [])]
@@ -29,11 +30,13 @@ function baseScore(deal, context) {
     valueReason = `${amount} ${currency} ÷ 個人基準 ${rule.target_price} = ${ratio.toFixed(2)} 倍；依級距 ${value} 分`
   } else if (amount == null) valueReason = '報酬待確認'
   const riskItems = preferences.risk_check_items ?? systemRules.risk_check_items ?? []
-  const applied = riskItems.filter(r => r.enabled && (deal.risk_flags || []).includes(r.key))
-  const risk = Math.max(0, 100 - applied.reduce((sum, r) => sum + Number(r.deduction), 0))
+  const enabled = riskItems.filter(r=>r.enabled)
+  const unconfirmed = enabled.filter(r=>!['clear','issue'].includes(deal.risk_checks?.[r.key]))
+  const applied = enabled.filter(r => deal.risk_checks?.[r.key]==='issue' || (!deal.risk_checks?.[r.key] && (deal.risk_flags || []).includes(r.key)))
+  const risk = unconfirmed.length ? null : Math.max(0, 100 - applied.reduce((sum, r) => sum + Number(r.deduction), 0))
   return { tags, excluded: blocked.length > 0 || deal.status === 'declined', exclusion: blocked.length ? `命中雷區：${blocked.join('、')}` : deal.status === 'declined' ? '已婉拒，不納入評分' : null,
     scores: { value, fit: hits.length ? Math.round(hits.length / Math.max(tags.length, 1) * 100) : 50, stage: deal.stage_value_score == null ? null : deal.stage_value_score * 10, risk },
-    reasons: { value: valueReason, fit: hits.length ? `案件與廠商 ${tags.length} 個不重複標籤，命中 ${hits.length} 個偏好` : '無偏好標籤命中，採中性 50 分', stage: deal.stage_value_score == null ? '非金錢價值待評估' : `人工 ${deal.stage_value_score} / 10 × 10`, risk: applied.length ? applied.map(r => `${r.label} −${r.deduction}`).join('；') : '未勾選風險項目，暫無扣分；不代表條件已確認' } }
+    reasons: { value: valueReason, fit: hits.length ? `案件與廠商 ${tags.length} 個不重複標籤，命中 ${hits.length} 個偏好` : '無偏好標籤命中，採中性 50 分', stage: deal.stage_value_score == null ? '非金錢價值待評估' : `人工 ${deal.stage_value_score} / 10 × 10`, risk: unconfirmed.length ? `${unconfirmed.length} 項風險待確認，暫不給分` : applied.length ? applied.map(r => `${r.label} −${r.deduction}`).join('；') : '已確認項目暫無扣分；仍須檢視合作條件' } }
 }
 export function scoreDeals(deals, context) {
   const weights = context.weights || defaultWeights
@@ -61,6 +64,7 @@ export function scoreDeals(deals, context) {
     const history = peers.count ? peers.sum / peers.count : 50
     const scores = { ...b.scores, history }
     const total = b.excluded ? null : weighted(scores, weights)
-    return { ...deal, score: { ...b, scores, reasons: { ...b.reasons, history: peers.count ? `${source} ${peers.count} 筆已合作案件的前四維平均（不含本案）` : '無可比較歷史，採中性 50 分' }, total, grade: b.excluded ? '已排除' : grade(total), weights, missing: dimensions.filter(k => scores[k] == null) } }
+    const review_gaps=reviewGaps(deal,context.preferences?.risk_check_items ?? context.systemRules?.risk_check_items ?? [])
+    return { ...deal, score: { ...b, scores, reasons: { ...b.reasons, history: peers.count ? `${source} ${peers.count} 筆已合作案件的前四維平均（依目前規則重算，非實際成效）` : '尚無可比較歷史；50 為中性預設，非歷史證據' }, total, grade: b.excluded ? '已排除' : review_gaps.length ? '條件待確認，暫不提供接受建議' : grade(total), review_gaps, calculation_version:'review-v2', weights, missing: dimensions.filter(k => scores[k] == null) } }
   })
 }

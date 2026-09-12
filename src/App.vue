@@ -9,7 +9,7 @@ const links=[['/dashboard','總覽','◫'],['/sponsors','廠商通訊錄','◎']
 async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});store.data=null;store.profile=null;router.push('/login')})}
 </script>
 <template>
- <div :class="['shell',{auth:route.meta.public}]">
+ <div :class="['shell',{auth:route.meta.public,landing:route.meta.landing}]">
   <aside v-if="!route.meta.public" :class="['sidebar',{'menu-open':menuOpen}]" @keydown.esc="menuOpen=false">
    <RouterLink class="brand" to="/dashboard"><span class="brand-icon">c.</span> counter<span class="brand-dot">®</span></RouterLink>
    <button class="menu-toggle button secondary" :aria-expanded="menuOpen" aria-controls="workspace-navigation" @click="menuOpen=!menuOpen">{{menuOpen?'關閉選單':'☰ 選單'}}</button>

@@ -24,6 +24,7 @@ const statusLabel={ok:'正常',error:'需處理',not_configured:'未設定'}
 <template><div class="page"><p class="eyebrow">DATABASE HEALTH & MAINTENANCE</p>
 <div class="page-heading"><div><h1>Supabase 狀態與維護</h1><p class="muted">檢查連線與缺少項目，按需補齊資料庫結構。</p></div><button class="button" @click="inspect" :disabled="store.loading||applying">{{store.loading?'檢查中…':'重新檢查連線'}}</button></div>
 <p v-if="result" class="alert success" role="status">{{result}}</p>
+<p class="alert">本版合作比較與決策紀錄需要手動執行 <strong>all2.sql</strong>。請在 Supabase SQL Editor 開啟專案根目錄的完整檔案執行，再回來重新檢查。下方按鈕僅套用舊版執行環境增補，不會安裝本版功能。</p>
 <template v-if="report">
 <section class="panel"><div class="section-heading"><div><h2>{{report.overall==='ok'?'已檢查項目正常':'有項目需要處理'}}</h2><p class="muted">{{new Date(report.checked_at).toLocaleString()}} · {{report.elapsed_ms}} ms</p></div><span class="badge">目標專案：{{report.project_ref || '尚未辨識'}}</span></div><p v-if="report.configuration_error" class="alert error">{{report.configuration_error}}</p><p class="muted">檢查只讀取結構與 bucket 設定，不讀取其他會員的案件內容，也不新增測試資料或上傳照片。</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="連線診斷結果"><table><thead><tr><th>類別</th><th>項目</th><th>狀態</th><th>說明</th></tr></thead><tbody><tr v-for="c in report.checks" :key="c.group+c.name"><td>{{c.group}}</td><td>{{c.name}}</td><td><span :class="['badge',c.status==='ok'?'collaborated':'declined']">{{statusLabel[c.status]}}</span></td><td class="diagnostic-message">{{c.message}}<small v-if="c.code">代碼：{{c.code}}</small></td></tr></tbody></table></div></section>
