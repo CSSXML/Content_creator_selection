@@ -1298,6 +1298,25 @@ do $$ declare tbl text; begin
   end if;
  end loop;
 end $$;
+
+-- Opaque sessions are verified by Counter; no Supabase JWT signing secret is required.
+alter table public.member_sessions add column if not exists access_hash text;
+alter table public.member_sessions add column if not exists access_expires_at timestamptz;
+create unique index if not exists member_sessions_access_hash on public.member_sessions(access_hash) where access_hash is not null;
+
+-- A service-only entry point supplies the already authenticated member identity to the
+-- existing atomic decision function. Members cannot choose this identity or invoke it directly.
+create or replace function public.save_member_review_decision(p_owner uuid,p_input jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$ declare previous_claims text; result jsonb; begin
+ if not exists(select 1 from public.profiles where id=p_owner and is_active) then raise exception 'Active member required';end if;
+ previous_claims=current_setting('request.jwt.claims',true);
+ perform set_config('request.jwt.claims',json_build_object('sub',p_owner)::text,true);
+ result=public.save_review_decision(p_input);
+ perform set_config('request.jwt.claims',coalesce(previous_claims,''),true);
+ return result;
+end $$;
+revoke all on function public.save_member_review_decision(uuid,jsonb) from public,anon,authenticated;
+grant execute on function public.save_member_review_decision(uuid,jsonb) to service_role;
 notify pgrst,'reload schema';
 
 commit;

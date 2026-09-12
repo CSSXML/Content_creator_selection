@@ -1,3 +1,4 @@
+import { memberDataClient } from './member-data.js'
 import { passwordSchema,tokenHash,startMemberSession,memberAuthConfigured } from './member-auth.js'
 import { maintenanceRoute } from './maintenance.js'
 import { envAdminLogin, envAdminProfile, clearEnvAdmin } from './env-admin.js'
@@ -34,7 +35,7 @@ async function api(req,env,headers,ctx) {
   const environmentAdmin=path.startsWith('/auth/')?null:await envAdminProfile(req,env)
   if(environmentAdmin && path==='/me' && method==='GET')return environmentAdmin
   if(environmentAdmin && !path.startsWith('/admin/') && path!=='/state')throw new HttpError(403,'此登入方式僅供管理功能使用，個人工作空間請使用會員登入。')
-  const db=clients(env,cookie(req,'counter_access'))
+  const db=clients(env)
   const auth=await authRoute(req,env,db,path,headers); if(auth!==undefined) return auth
   if(path==='/auth/password-reset' && method==='POST') {
     await rate(req,env,db.admin,'reset',5)
@@ -60,6 +61,7 @@ async function api(req,env,headers,ctx) {
     setCookie(headers,req,'counter_reset','',0);await startMemberSession(req,env,db,headers,member);return {ok:true}
   }
   let profile=environmentAdmin || await authenticate(req,env,db)
+  if(!environmentAdmin)db.user=memberDataClient(db.admin,profile.id)
   if(path==='/me' && method==='GET') return profile
   if(path.startsWith('/admin/database/')) return maintenanceRoute(req,env,db,profile,path)
   if(environmentAdmin && path==='/state' && method==='GET')return {profile,system_weights:check(await db.admin.from('system_score_weights').select('*').eq('id',1).single()),system_rules:check(await db.admin.from('system_score_rules').select('*').eq('id',1).single())}

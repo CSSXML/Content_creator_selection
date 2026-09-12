@@ -2,7 +2,7 @@ import {it,expect} from 'vitest'
 import {authRoute} from '../server/auth.js'
 import {authenticateMember} from '../server/member-auth.js'
 const id='10000000-0000-4000-8000-000000000001'
-const env={SUPABASE_SECRET_KEY:'fixture',SUPABASE_JWT_SECRET:'fixture-signing-key-at-least-32-characters'}
+const env={SUPABASE_SECRET_KEY:'fixture'}
 function fixture(){
  const sessions=[];let active=true,challengeUsed=false
  const db={admin:{rpc:async(name,args)=>{

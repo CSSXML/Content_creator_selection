@@ -11,7 +11,7 @@ sql(readFileSync('all2.sql','utf8'))
 sql(`do $$ begin if public.verify_member_password('legacy@example.test','Legacy-password-123!') is distinct from '90000000-0000-4000-8000-000000000001'::uuid then raise exception 'Legacy import failed';end if;end $$;`)
 
 sql(`begin;
-do $$ declare uid uuid; uid2 uuid; original text; begin
+do $$ declare uid uuid; uid2 uuid; original text; blocked boolean; begin
  uid=public.create_local_member('30000000-0000-4000-8000-000000000001','local_member','local@example.test','Local','member','Fixture-password-123!',null,'operator');
  if exists(select 1 from auth.users where id=uid) then raise exception 'Auth account created';end if;
  select password_hash into original from public.member_requests where member_id=uid;
@@ -41,6 +41,14 @@ do $$ declare uid uuid; uid2 uuid; original text; begin
  insert into public.member_password_tokens(token_hash,member_id,expires_at) values('reset-once',uid,now()+interval '1 hour');
  if public.consume_member_password_token('reset-once','Reset-password-123!') is distinct from uid then raise exception 'Reset failed';end if;
  if public.consume_member_password_token('reset-once','Replay-password-123!') is not null then raise exception 'Reset replay accepted';end if;
+ insert into public.sponsors(id,owner_id,name) values('50000000-0000-4000-8000-000000000001',uid,'Local sponsor');
+ insert into public.deals(id,owner_id,sponsor_id) values('60000000-0000-4000-8000-000000000001',uid,'50000000-0000-4000-8000-000000000001');
+ perform public.save_member_review_decision(uid,'{"id":"70000000-0000-4000-8000-000000000001","deal_id":"60000000-0000-4000-8000-000000000001","direction":"accept","references":[]}');
+ if not exists(select 1 from public.deal_decisions where id='70000000-0000-4000-8000-000000000001' and owner_id=uid) then raise exception 'Scoped decision save failed';end if;
+ blocked=false;
+ begin perform public.save_member_review_decision('90000000-0000-4000-8000-000000000001','{"id":"70000000-0000-4000-8000-000000000002","deal_id":"60000000-0000-4000-8000-000000000001","direction":"accept","references":[]}');exception when others then blocked=true;end;
+ if not blocked then raise exception 'Cross-member decision accepted';end if;
+ if has_function_privilege('authenticated','public.save_member_review_decision(uuid,jsonb)','EXECUTE') then raise exception 'Scoped service RPC exposed';end if;
  if has_table_privilege('authenticated','public.member_requests','SELECT') or has_function_privilege('authenticated','public.set_member_password(uuid,text)','EXECUTE') then raise exception 'Credentials exposed';end if;
 end $$;
 rollback;`)

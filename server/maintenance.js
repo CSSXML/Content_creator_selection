@@ -13,10 +13,10 @@ const requiredTables = {
   deal_status_history:'id,owner_id',member_avatars:'id,owner_id,status',deal_photos:'id,owner_id,slot,status',
   personal_score_weights:'owner_id,value_weight',system_score_weights:'id,value_weight',system_score_rules:'id,value_bands,risk_check_items',
   login_accounts:'owner_id,username',login_challenges:'id,code_hash,binding_hash,consumed',
-  api_rate_limits:'key,window_start,hits',email_jobs:'id,status',member_requests:'id,member_id,password_hash,password_changed_at',member_sessions:'id,member_id,refresh_hash,expires_at',member_password_tokens:'token_hash,member_id,expires_at'
+  api_rate_limits:'key,window_start,hits',email_jobs:'id,status',member_requests:'id,member_id,password_hash,password_changed_at',member_sessions:'id,member_id,refresh_hash,access_hash,access_expires_at,expires_at',member_password_tokens:'token_hash,member_id,expires_at'
 }
-const functions = ['take_rate_limit','consume_challenge','reserve_photo','verify_member_password','set_member_password','create_local_member','consume_member_password_token','member_session_valid','delete_empty_case','save_review_decision']
-const environmentKeys = ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_JWT_SECRET','SUPABASE_MANAGEMENT_ACCESS_TOKEN','brevo_API_Key','brevo_Sender']
+const functions = ['take_rate_limit','consume_challenge','reserve_photo','verify_member_password','set_member_password','create_local_member','consume_member_password_token','member_session_valid','save_member_review_decision','delete_empty_case','save_review_decision']
+const environmentKeys = ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_JWKS_URL','SUPABASE_MANAGEMENT_ACCESS_TOKEN','brevo_API_Key','brevo_Sender']
 const literal = value => "'"+String(value).replaceAll("'","''")+"'"
 
 export function projectRef(env) {

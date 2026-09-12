@@ -15,12 +15,12 @@ export function check(result) {
   }
   return result.data
 }
-export function clients(env, token) {
+export function clients(env) {
   for (const k of ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY']) if (!env[k]) throw new HttpError(503, '服務尚未設定完成。')
   const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
   return {
     admin: createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, options),
-    user: createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, { ...options, global: token ? { headers: { Authorization: `Bearer ${token}` } } : {} })
+    user: null // Bound to a server-side member scope only after authentication.
   }
 }
 export function cookie(req, name) { return req.headers.get('cookie')?.split(';').map(x => x.trim()).find(x => x.startsWith(name+'='))?.slice(name.length+1) || '' }
