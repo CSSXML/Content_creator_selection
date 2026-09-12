@@ -1,6 +1,6 @@
 <script setup>
 import {ref,computed,watch,nextTick} from 'vue'
-import {extractInvitation,sampleInvitation,termGroups,present,unclearPayment,permanentUsage,missingFields,planExtraction} from '../offer-assistant.js'
+import {extractInvitation,sampleInvitation,termGroups,present,unclearPayment,permanentUsage,missingFields,planExtraction,uncertainTerms} from '../offer-assistant.js'
 import {evaluateOffer,creatorContext,demoCreatorContext} from '../offer-evaluation.js'
 const props=defineProps({model:Object,fields:Array,risks:Array,context:Object,sponsors:Array})
 const emit=defineEmits(['brand'])
@@ -18,7 +18,7 @@ const currentSummary=computed(()=>[
 ].filter(([,v])=>present(v)))
 const cards=computed(()=>[
  ...(!present(props.model.revision_limit)?[{key:'counter_revision',field:'revision_limit',title:'修改次數未設定',severity:'warning',level:'需確認',description:'Brief 沒有說明品牌最多可以要求幾次修改，可能增加額外工作量。',actions:[['確認有限制','edit'],['確實未限制','issue'],['確認未知','unknown']]}]:[]),
- ...(!present(props.model.license_duration)?[{key:'counter_usage',field:'license_duration',title:'授權期限不明',severity:'info',level:'待釐清',description:'品牌希望使用內容，但沒有說明使用期限。缺少期限不代表永久授權。',actions:[['補充授權期限','edit'],['確認未知','unknown']]}]:[]),
+ ...uncertainTerms(props.model).filter(u=>['counter_usage','counter_paid_usage','counter_exclusivity'].includes(u.key)).map(u=>({...u,severity:'info',level:'待釐清',actions:[['補充條件','edit'],['確認未知','unknown']]})),
  ...(permanentUsage(props.model)?[{key:'counter_perpetual',field:'license_duration',title:'永久授權',severity:'high',level:'HIGH RISK',description:'品牌可永久使用你的內容，可能影響未來內容控制與其他品牌合作。',actions:[['接受','issue'],['希望重新談判','issue']]}]:[]),
  ...(unclearPayment(props.model)?[{key:'counter_payment',field:'payment_terms',title:'付款條件不明',severity:'info',level:'待釐清',description:'目前未找到明確付款期限或付款方式。',actions:[['補充條件','edit'],['確認未知','unknown']]}]:[]),
  ...(props.risks||[]).filter(r=>r.enabled).map(r=>({key:r.key,title:r.label,severity:'warning',level:'個人風險項目',description:'請依邀約原文核對這項條件。',actions:[['已確認無此問題','clear'],['有此問題','issue'],['確認未知','unknown']]}))
@@ -28,8 +28,8 @@ watch(()=>JSON.stringify([props.model,props.context,props.risks]),()=>{assessmen
 watch(text,()=>{preview.value=null;message.value=''})
 for(const g of termGroups)watch(()=>JSON.stringify(g.keys.map(k=>props.model[k])),()=>{props.model.condition_checks[g.key]='unknown'},{flush:'sync'})
 // Editing one term invalidates only its associated response, never unrelated saved risks.
-for(const [field,keys] of [['revision_limit',['counter_revision']],['license_duration',['counter_usage','counter_perpetual']],['payment_terms',['counter_payment']]]){
- watch(()=>props.model[field],()=>{for(const key of keys){delete choices.value[key];delete props.model.risk_checks[key];props.model.risk_flags=(props.model.risk_flags||[]).filter(k=>k!==key)}},{flush:'sync'})
+for(const [field,keys] of [['revision_limit',['counter_revision']],['license_duration',['counter_usage','counter_perpetual','counter_paid_usage']],['license_media',['counter_usage','counter_paid_usage']],['payment_terms',['counter_payment']],['competitor_restriction',['counter_exclusivity']]]){
+ watch(()=>JSON.stringify(props.model[field]),()=>{for(const key of keys){delete choices.value[key];delete props.model.risk_checks[key];props.model.risk_flags=(props.model.risk_flags||[]).filter(k=>k!==key)}},{flush:'sync'})
 }
 async function edit(key){detailsOpen.value=true;await nextTick();const label=root.value.querySelector(`[data-offer-field="${key}"]`);if(label){label.closest('details')?.setAttribute('open','');label.scrollIntoView({behavior:'smooth',block:'center'});label.querySelector('input,textarea,select')?.focus({preventScroll:true})}}
 function scrollTo(selector){root.value.querySelector(selector)?.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -62,7 +62,7 @@ function evaluate(){
 <div class="offer-actions"><button type="button" class="button" @click="opened=true">貼上邀約內容</button><button type="button" class="button secondary" @click="upload.click()">上傳 Brief</button><button type="button" class="link" @click="edit('product_name')">或手動輸入合作條件</button></div><input ref="upload" type="file" hidden accept=".txt,.md,.pdf,.docx" @change="readFile">
 <div v-if="opened" class="offer-paste"><label>貼上的邀約內容<textarea v-model="text" rows="8" maxlength="20000" placeholder="貼上完整 Email、DM 或合作 Brief…"/></label><div class="offer-actions"><button type="button" class="button" :disabled="!text.trim()" @click="parse">整理合作條件</button><button type="button" class="link" @click="text=sampleInvitation">試用範例邀約</button></div></div><p v-if="message" role="status">{{message}}</p>
 <div v-if="preview" class="offer-preview" aria-live="polite"><h3 tabindex="-1">整理完成 ✓</h3><p>我們從邀約中找到 {{preview.rows.length}} 項合作條件，另有 {{preview.uncertainties.length}} 項需要確認。</p>
-<h4>已整理的合作條件</h4><dl class="offer-extracted-grid"><div v-for="row in preview.rows" :key="row.label"><dt><span aria-hidden="true">✓</span> {{row.label}}</dt><dd>{{row.value}}</dd></div></dl><p v-if="!preview.rows.length">目前沒有可直接套用的條件。你可以補充邀約文字，或改用手動輸入。</p>
+<h4>已整理的合作條件</h4><dl class="offer-extracted-grid"><div v-for="row in preview.rows" :key="row.label"><dt><span aria-hidden="true">{{row.status==='partial'?'◐':'✓'}}</span> {{row.label}} <small v-if="row.status==='partial'">（部分明確）</small></dt><dd>{{row.value}}</dd></div></dl><p v-if="!preview.rows.length">目前沒有可直接套用的條件。你可以補充邀約文字，或改用手動輸入。</p>
 <div class="offer-uncertain"><h4>需要確認 {{preview.uncertainties.length}}</h4><p class="review-help">需要確認的疑點，不會被視為無限制或安全。</p><article v-for="item in preview.uncertainties" :key="item.key"><h5>⚠ {{item.title}}</h5><p>{{item.description}}</p></article></div>
 <p v-if="conflicts.length" class="offer-conflict">有 {{conflicts.length}} 項與原有內容不同，套用時會保留：{{conflicts.map(k=>fields.find(f=>f.key===k)?.label||k).join('、')}}。</p><div class="offer-actions"><button type="button" class="button" @click="apply">確認並套用</button><span class="review-help">已有內容會保留，套用後仍可編輯。</span></div></div></section>
 <section class="offer-section offer-details"><p class="eyebrow">01 / OFFER DETAILS</p><h2>整理後的合作條件</h2><p class="review-help">{{applied?'條件已帶入。核對摘要，需要調整時再展開編輯。':'貼上邀約，讓 Counter 先整理；也可以直接手動輸入。'}}</p>

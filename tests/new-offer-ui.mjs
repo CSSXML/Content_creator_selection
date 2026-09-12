@@ -1,4 +1,5 @@
 // Fresh-member offer workflow using intercepted API fixtures; never writes to production.
+import {readFileSync} from 'node:fs'
 import {chromium} from '@playwright/test'
 import {resources} from '../shared/validation.js'
 import {scoreDeals,defaultWeights,defaultBands} from '../shared/scoring.js'
@@ -38,5 +39,15 @@ try{
  await page.getByLabel('提案幣別',{exact:true}).fill('twd');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'fixture write failure'}).first().waitFor();if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='新邀約')throw Error('Draft lost after rejected write')
  await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();if(['counter_revision','counter_usage','counter_payment'].some(k=>data.deals[0].risk_checks[k]!=='unknown')||data.deals[0].risk_flags.length)throw Error('Unknown terms saved as risks');if(data.deals.length!==1||postAttempts!==2)throw Error('Duplicate/missing offer')
  await page.getByLabel('產品名稱',{exact:true}).fill('更新邀約');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('heading',{name:'更新邀約',exact:true}).waitFor();if(updates!==1||data.deals.length!==1||data.deals[0].proposed_currency!=='TWD')throw Error('Followup did not update same offer')
- await page.reload();await page.getByRole('heading',{name:'更新邀約',exact:true}).waitFor();if(errors.length)throw Error(errors.join('\n'));console.log('New-member offer workflow passed: brand creation, validation, write failure draft, post-save reload failure, no duplicate insertion, persisted update.')
+ await page.reload();await page.getByRole('heading',{name:'更新邀約',exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/nomad-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/nomad-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
+ if(await page.getByLabel('品牌名稱',{exact:true}).inputValue()!=='NOMAD Travel')throw Error('NOMAD brand missing');
+ for(const key of ['counter_revision','counter_paid_usage','counter_exclusivity'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();
+ if(await page.locator('[data-risk=counter_payment],[data-risk=counter_usage]').count())throw Error('NOMAD known terms shown as missing');
+ await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('heading',{name:'建議優先談這 3 件事'}).waitFor();
+ await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();
+ await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.reload();await page.getByRole('heading',{name:'NOMAD Carry-On Pro',exact:true}).waitFor();
+ if(await page.locator('[data-risk=counter_payment],[data-risk=counter_usage]').count())throw Error('NOMAD risks lost scope after reload');
+ const nomad=data.deals.find(d=>d.product_name==='NOMAD Carry-On Pro');if(nomad.proposed_amount!==1200||!nomad.payment_terms.includes('45 days')||!nomad.license_duration.includes('six months'))throw Error('NOMAD saved data mismatch');
+ if(errors.length)throw Error(errors.join('\n'));console.log('New-member offer workflow passed: brand creation, validation, write failure draft, post-save reload failure, no duplicate insertion, persisted update.')
 }catch(e){console.log(JSON.stringify({url:page.url(),errors,body:await page.locator('body').innerText()}));throw e}finally{await browser.close()}

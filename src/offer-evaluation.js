@@ -19,6 +19,8 @@ export function evaluateOffer(model,context={},risks=[],choices={}){
  const reject=overloaded&&permanent&&choices.counter_perpetual==='希望重新談判'
  const priorities=[
   ...(!present(model.license_duration)||permanent?['將內容授權限制為 90 天，並列明使用媒體。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_paid_usage')?['明訂 paid advertising 的授權期限與費用，與 organic 授權分開。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_exclusivity')?['確認競品限制的開始與結束日期。']:[]),
   ...(!present(model.revision_limit)?['將修改次數限制為最多 2 次。']:[]),
   ...(uncertainties.some(u=>u.key==='counter_payment')?['確認 Net 30 或其他明確付款期限，並約定付款方式。']:[]),
   ...(overloaded?['減少交付數量或延長時程，以符合每週可投入時間。']:[])
