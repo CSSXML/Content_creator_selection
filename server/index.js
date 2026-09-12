@@ -126,6 +126,15 @@ async function api(req,env,headers,ctx) {
       if(!job) job=check(await db.admin.from('email_jobs').insert({id:r.id,recipient_email:r.email,related_member_id:uid,job_type:'welcome'}).select().single())
       return {ok:true,mail:job.status==='pending'?await sendJob(db.admin,env,req,job):{status:job.status}}
     }
+    const memberPassword=path.match(/^\/admin\/members\/([\da-f-]+)\/password$/i)
+    if(memberPassword && method==='PUT') {
+      const id=z.uuid().parse(memberPassword[1])
+      const {password}=z.object({password:z.string().min(12,'密碼至少需要 12 個字元').max(128,'密碼最多 128 個字元')}).strict().parse(await body(req))
+      check(await db.admin.from('profiles').select('id').eq('id',id).single())
+      const {error}=await db.admin.auth.admin.updateUserById(id,{password})
+      if(error) throw new HttpError(error.status===422?400:503,'無法修改密碼，請確認密碼符合帳戶安全規則後再試。')
+      return {ok:true}
+    }
     const member=path.match(/^\/admin\/members\/([\da-f-]+)$/i)
     if(member && method==='PATCH') {
       const id=z.uuid().parse(member[1]), b=z.object({is_active:z.boolean()}).parse(await body(req))
