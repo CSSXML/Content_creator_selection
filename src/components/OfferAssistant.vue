@@ -1,33 +1,75 @@
 <script setup>
-import {ref,computed,watch} from 'vue'
-import {extractInvitation,sampleInvitation,termGroups,present,unclearPayment,evaluateOffer} from '../offer-assistant.js'
+import {ref,computed,watch,nextTick} from 'vue'
+import {extractInvitation,sampleInvitation,termGroups,present,unclearPayment,permanentUsage,missingFields,planExtraction} from '../offer-assistant.js'
+import {evaluateOffer,creatorContext,demoCreatorContext} from '../offer-evaluation.js'
 const props=defineProps({model:Object,fields:Array,risks:Array,context:Object,sponsors:Array})
 const emit=defineEmits(['brand'])
 const text=ref(''),opened=ref(false),message=ref(''),preview=ref(null),assessment=ref(null),upload=ref(null),root=ref(null)
-const complete=computed(()=>termGroups.map(g=>({...g,missingFields:g.keys.filter(k=>!present(props.model[k])),confirmed:props.model.condition_checks[g.key]==='confirmed'})))
+const detailsOpen=ref(Boolean(props.model.id)),applied=ref(false),choices=ref({}),evaluationMessage=ref('')
+const profile=computed(()=>creatorContext(props.context))
+const complete=computed(()=>termGroups.map(g=>({...g,missingFields:missingFields(props.model,g),confirmed:props.model.condition_checks[g.key]==='confirmed'})))
+const conflicts=computed(()=>preview.value?planExtraction(props.model,preview.value,props.sponsors).conflicts:[])
+const currentSummary=computed(()=>[
+ ['合作廠商',props.sponsors.find(s=>s.id===props.model.sponsor_id)?.name||'待建立／選擇品牌'],
+ ['產品名稱',props.model.product_name],['交付內容',props.model.content_format],
+ ['報酬',present(props.model.proposed_amount)?`${props.model.proposed_currency||'幣別待確認'} ${props.model.proposed_amount}`:null],
+ ['Deadline / 時程',props.model.other_requirements||props.model.delivery_date||props.model.publish_date],
+ ['授權範圍',(props.model.license_media||[]).join('、')]
+].filter(([,v])=>present(v)))
 const cards=computed(()=>[
- ...(!present(props.model.revision_limit)?[{key:'counter_revision',title:'修改次數未設定',severity:'warning',level:'需注意',description:'Brief 沒有說明品牌最多可以要求幾次修改，可能增加額外工作量。',actions:[['確認有限制','edit','revision_limit'],['確實未限制','issue']]}]:[]),
- ...(/永久|perpetual|forever/i.test(props.model.license_duration||'')?[{key:'counter_perpetual',title:'永久授權',severity:'high',level:'高風險',description:'品牌可永久使用你的內容，可能影響未來內容控制與其他品牌合作。',actions:[['接受','issue'],['希望重新談判','issue']]}]:[]),
- ...(unclearPayment(props.model)?[{key:'counter_payment',title:'付款條件不明',severity:'info',level:'待釐清',description:'目前未找到明確付款期限，請一併核對付款方式。',actions:[['補充條件','edit','payment_terms'],['確認未知','issue']]}]:[]),
- ...(props.risks||[]).filter(r=>r.enabled).map(r=>({key:r.key,title:r.label,severity:'warning',level:'個人風險項目',description:'請依邀約原文核對這項條件。既有風險紀錄會保留。',actions:[['已確認無此問題','clear'],['有此問題','issue']]}))
+ ...(!present(props.model.revision_limit)?[{key:'counter_revision',field:'revision_limit',title:'修改次數未設定',severity:'warning',level:'需確認',description:'Brief 沒有說明品牌最多可以要求幾次修改，可能增加額外工作量。',actions:[['確認有限制','edit'],['確實未限制','issue'],['確認未知','unknown']]}]:[]),
+ ...(!present(props.model.license_duration)?[{key:'counter_usage',field:'license_duration',title:'授權期限不明',severity:'info',level:'待釐清',description:'品牌希望使用內容，但沒有說明使用期限。缺少期限不代表永久授權。',actions:[['補充授權期限','edit'],['確認未知','unknown']]}]:[]),
+ ...(permanentUsage(props.model)?[{key:'counter_perpetual',field:'license_duration',title:'永久授權',severity:'high',level:'HIGH RISK',description:'品牌可永久使用你的內容，可能影響未來內容控制與其他品牌合作。',actions:[['接受','issue'],['希望重新談判','issue']]}]:[]),
+ ...(unclearPayment(props.model)?[{key:'counter_payment',field:'payment_terms',title:'付款條件不明',severity:'info',level:'待釐清',description:'目前未找到明確付款期限或付款方式。',actions:[['補充條件','edit'],['確認未知','unknown']]}]:[]),
+ ...(props.risks||[]).filter(r=>r.enabled).map(r=>({key:r.key,title:r.label,severity:'warning',level:'個人風險項目',description:'請依邀約原文核對這項條件。',actions:[['已確認無此問題','clear'],['有此問題','issue'],['確認未知','unknown']]}))
 ])
-const choices=ref({})
-watch(()=>JSON.stringify(props.model),()=>{assessment.value=null})
-for(const g of termGroups)watch(()=>JSON.stringify(g.keys.map(k=>props.model[k])),()=>{props.model.condition_checks[g.key]='unknown'})
-watch(()=>JSON.stringify([props.model.revision_limit,props.model.license_duration,props.model.payment_terms]),()=>{choices.value={};for(const k of ['counter_revision','counter_perpetual','counter_payment']){delete props.model.risk_checks[k];props.model.risk_flags=(props.model.risk_flags||[]).filter(x=>x!==k)}})
-function edit(key){const label=root.value.querySelector(`[data-offer-field="${key}"]`);if(label){label.scrollIntoView({behavior:'smooth',block:'center'});label.querySelector('input,textarea,select')?.focus()}}
-function parse(){preview.value=extractInvitation(text.value,props.fields);message.value='已按欄位標籤整理。這是本機示範，不是 AI 理解結果；請核對原文。'}
-function apply(){for(const [k,v]of Object.entries(preview.value.values))if(!present(props.model[k]))props.model[k]=v;const brand=preview.value.brand;if(brand&&!props.model.sponsor_id){const found=props.sponsors.find(s=>s.name===brand);if(found)props.model.sponsor_id=found.id;else emit('brand',brand)}preview.value=null;message.value='已填入空白欄位，保留原有內容。未找到的條件仍需補充。';edit('product_name')}
-async function readFile(event){const file=event.target.files?.[0];if(!file)return;preview.value=null;opened.value=true;if(file.size>2*1024*1024){message.value='檔案上限為 2 MB。';return}if(!/\.(txt|md)$/i.test(file.name)){message.value=`已選擇 ${file.name}。PDF / Word 解析尚未串接，請貼上文件文字；檔案未上傳。`;return}try{text.value=await file.text();message.value=`已讀取 ${file.name}，請按「整理合作條件」。`}catch{message.value='無法讀取檔案，請改為貼上文字。'}event.target.value=''}
-function act(card,action){if(action[1]==='edit'){edit(action[2]);return}props.model.risk_checks[card.key]=action[1];choices.value[card.key]=action[0]}
+const pending=computed(()=>cards.value.filter(c=>!choices.value[c.key]&&!['clear','issue'].includes(props.model.risk_checks[c.key])))
+watch(()=>JSON.stringify([props.model,props.context,props.risks]),()=>{assessment.value=null;evaluationMessage.value=''}, {flush:'sync'})
+watch(text,()=>{preview.value=null;message.value=''})
+for(const g of termGroups)watch(()=>JSON.stringify(g.keys.map(k=>props.model[k])),()=>{props.model.condition_checks[g.key]='unknown'},{flush:'sync'})
+// Editing one term invalidates only its associated response, never unrelated saved risks.
+for(const [field,keys] of [['revision_limit',['counter_revision']],['license_duration',['counter_usage','counter_perpetual']],['payment_terms',['counter_payment']]]){
+ watch(()=>props.model[field],()=>{for(const key of keys){delete choices.value[key];delete props.model.risk_checks[key];props.model.risk_flags=(props.model.risk_flags||[]).filter(k=>k!==key)}},{flush:'sync'})
+}
+async function edit(key){detailsOpen.value=true;await nextTick();const label=root.value.querySelector(`[data-offer-field="${key}"]`);if(label){label.closest('details')?.setAttribute('open','');label.scrollIntoView({behavior:'smooth',block:'center'});label.querySelector('input,textarea,select')?.focus({preventScroll:true})}}
+function scrollTo(selector){root.value.querySelector(selector)?.scrollIntoView({behavior:'smooth',block:'start'})}
+async function parse(){preview.value=extractInvitation(text.value,props.fields);message.value='';await nextTick();scrollTo('.offer-preview')}
+async function apply(){
+ const extraction=preview.value,plan=planExtraction(props.model,extraction,props.sponsors)
+ Object.assign(props.model,plan.patch)
+ for(const g of termGroups){if(!missingFields(props.model,g).length&&!plan.conflicts.includes('offer_raw_text')&&!g.keys.some(k=>plan.conflicts.includes(k)))props.model.condition_checks[g.key]='confirmed'}
+ if(plan.newBrand)emit('brand',plan.newBrand)
+ preview.value=null;opened.value=false;applied.value=true;detailsOpen.value=Boolean(plan.newBrand)
+ message.value=plan.conflicts.length?`已套用整理結果，保留 ${plan.conflicts.length} 項你原先填寫的內容。`:'已套用合作條件，接下來只需確認疑點。'
+ await nextTick();scrollTo(plan.newBrand?'.offer-details':'.offer-confirmation')
+}
+async function readFile(event){
+ const file=event.target.files?.[0];if(!file)return
+ event.target.value='';preview.value=null;opened.value=true
+ if(file.size>2*1024*1024){message.value='檔案上限為 2 MB。';return}
+ if(!/\.(txt|md)$/i.test(file.name)){message.value=`請複製 ${file.name} 的文字並貼在下方。可直接讀取 TXT 或 Markdown。`;return}
+ try{text.value=await file.text();message.value=`已讀取 ${file.name}，可以開始整理。`}catch{message.value='無法讀取檔案，請改為貼上文字。'}
+}
+function act(card,action){if(action[1]==='edit'){edit(card.field);return}props.model.risk_checks[card.key]=action[1];choices.value[card.key]=action[0]}
+function evaluate(){
+ if(pending.value.length){evaluationMessage.value=`還有 ${pending.value.length} 項疑點需要回應。無法確認的條件可選「確認未知」，Counter 會列入談判建議。`;scrollTo('.offer-risk-section');return}
+ assessment.value=evaluateOffer(props.model,props.context,props.risks,choices.value);evaluationMessage.value=''
+}
 </script>
 <template><div ref="root" class="offer-workflow">
 <ol class="offer-steps" aria-label="邀約評估流程"><li>01 品牌邀約</li><li>02 AI 整理條件</li><li>03 確認疑點</li><li>04 評估與建議</li></ol>
-<section class="offer-intake"><span class="offer-badge">AI INTAKE · 示範模式</span><h2>把品牌邀約交給 Counter</h2><p>貼上 Email、DM 或合作 Brief，我們會先整理合作條件，再由你確認。</p><div class="offer-actions"><button type="button" class="button" @click="opened=true">貼上邀約內容</button><button type="button" class="button secondary" @click="upload.click()">上傳 Brief</button><button type="button" class="link" @click="edit('product_name')">或手動輸入合作條件</button></div><input ref="upload" type="file" hidden accept=".txt,.md,.pdf,.docx" @change="readFile"><p class="review-help">目前使用本機示範整理，尚未連接 AI。支援 TXT / Markdown；PDF、Word 請先貼上文字。</p>
-<div v-if="opened"><label>貼上的邀約內容<textarea v-model="text" rows="7" maxlength="20000" placeholder="貼上完整邀約，保留報酬、授權與時程資訊。"/></label><div class="offer-actions"><button type="button" class="button" :disabled="!text.trim()" @click="parse">整理合作條件</button><button type="button" class="link" @click="text=sampleInvitation;preview=null">試用範例邀約</button></div></div><p role="status">{{message}}</p>
-<div v-if="preview" class="offer-preview"><h3>整理預覽 · 請核對</h3><p v-if="preview.brand">合作廠商：{{preview.brand}}</p><dl><template v-for="(v,k) in preview.values" :key="k"><template v-if="k!=='offer_raw_text'"><dt>{{fields.find(f=>f.key===k)?.label}}</dt><dd>{{v}}</dd></template></template></dl><p>僅填入空白欄位；既有條件與邀約原文不會被取代。新品牌仍需按「建立品牌」儲存。</p><button type="button" class="button secondary" @click="apply">套用至空白欄位</button></div></section>
-<section class="offer-section"><p class="eyebrow">01 / OFFER DETAILS</p><h2>整理後的合作條件</h2><p class="review-help">所有條件都可以修改。留白代表尚未找到，不代表沒有此限制。</p><slot/></section>
-<section class="offer-section"><p class="eyebrow">02 / CONFIRM</p><h2>條件完整度</h2><article v-for="g in complete" :key="g.key" class="offer-completeness"><div><h3>{{g.label}}</h3><p>{{g.missingFields.length?g.missing:g.key==='payment'&&unclearPayment(model)?'缺少付款期限':g.confirmed?'你已核對這組條件':'請核對整理結果與邀約原文'}}</p></div><span class="offer-badge">{{g.missingFields.length||(g.key==='payment'&&unclearPayment(model))?'需補充':g.confirmed?'已確認':'未確認'}}</span><button type="button" class="link" @click="edit(g.missingFields[0]||g.keys[0])">{{g.missingFields.length?'補充':'編輯'}}</button><button v-if="!g.missingFields.length&&!g.confirmed&&!(g.key==='payment'&&unclearPayment(model))" type="button" class="button secondary" @click="model.condition_checks[g.key]='confirmed'">確認{{g.label}}</button></article></section>
-<section class="offer-section"><p class="eyebrow">03 / RISK ANALYSIS</p><h2>Counter 發現的風險</h2><p class="review-help">以下由本機規則提示，仍需核對 Brief。接受風險不會將它標記為安全。</p><div class="offer-risks"><article v-for="card in cards" :key="card.key" class="offer-risk-card" :class="card.severity"><span class="offer-badge">{{card.level}}</span><h3>{{card.title}}</h3><p>{{card.description}}</p><div class="offer-actions"><button v-for="action in card.actions" type="button" class="button secondary" :aria-pressed="choices[card.key]===action[0]" @click="act(card,action)">{{action[0]}}</button></div><p class="review-help" role="status">{{choices[card.key]||({issue:'已記錄有此風險',clear:'已確認無此問題'}[model.risk_checks[card.key]])|| (model.risk_flags?.includes(card.key)?'先前有風險紀錄':'尚未回應')}}</p></article></div><p v-if="!cards.length">目前規則未發現上述風險，仍請核對完整合約。</p></section>
-<section class="offer-evaluation offer-section"><p class="eyebrow">04 / COUNTER EVALUATION</p><div class="section-heading"><h2>最終 Counter 評估</h2><button type="button" class="button" @click="assessment=evaluateOffer(model,context,risks)">產生示範評估</button></div><p class="review-help">模擬評估，非真實 AI 建議。修改條件後需重新產生；展示分數不寫入既有評分資料。</p><template v-if="assessment"><div class="offer-metrics"><article v-for="[label,value] in assessment.metrics"><span>{{label}}</span><strong>{{value}}</strong></article></div><p>{{assessment.explanation}}</p><div class="offer-recommendation" role="status"><h3>建議：{{assessment.recommendation}} <small>（示範）</small></h3><ul><li v-for="reason in assessment.reasons">{{reason}}</li></ul></div></template><p v-else class="offer-empty">確認或補充上方條件，再產生本次評估。資料不足時會優先建議釐清與談判。</p></section>
+<section class="offer-intake"><span class="offer-badge">示範模式</span><h2>把品牌邀約交給 Counter</h2><p>貼上 Email、DM 或合作 Brief，我們會先整理合作條件，再由你確認。</p>
+<div class="offer-actions"><button type="button" class="button" @click="opened=true">貼上邀約內容</button><button type="button" class="button secondary" @click="upload.click()">上傳 Brief</button><button type="button" class="link" @click="edit('product_name')">或手動輸入合作條件</button></div><input ref="upload" type="file" hidden accept=".txt,.md,.pdf,.docx" @change="readFile">
+<div v-if="opened" class="offer-paste"><label>貼上的邀約內容<textarea v-model="text" rows="8" maxlength="20000" placeholder="貼上完整 Email、DM 或合作 Brief…"/></label><div class="offer-actions"><button type="button" class="button" :disabled="!text.trim()" @click="parse">整理合作條件</button><button type="button" class="link" @click="text=sampleInvitation">試用範例邀約</button></div></div><p v-if="message" role="status">{{message}}</p>
+<div v-if="preview" class="offer-preview" aria-live="polite"><h3 tabindex="-1">整理完成 ✓</h3><p>我們從邀約中找到 {{preview.rows.length}} 項合作條件，另有 {{preview.uncertainties.length}} 項需要確認。</p>
+<h4>已整理的合作條件</h4><dl class="offer-extracted-grid"><div v-for="row in preview.rows" :key="row.label"><dt><span aria-hidden="true">✓</span> {{row.label}}</dt><dd>{{row.value}}</dd></div></dl><p v-if="!preview.rows.length">目前沒有可直接套用的條件。你可以補充邀約文字，或改用手動輸入。</p>
+<div class="offer-uncertain"><h4>需要確認 {{preview.uncertainties.length}}</h4><p class="review-help">需要確認的疑點，不會被視為無限制或安全。</p><article v-for="item in preview.uncertainties" :key="item.key"><h5>⚠ {{item.title}}</h5><p>{{item.description}}</p></article></div>
+<p v-if="conflicts.length" class="offer-conflict">有 {{conflicts.length}} 項與原有內容不同，套用時會保留：{{conflicts.map(k=>fields.find(f=>f.key===k)?.label||k).join('、')}}。</p><div class="offer-actions"><button type="button" class="button" @click="apply">確認並套用</button><span class="review-help">已有內容會保留，套用後仍可編輯。</span></div></div></section>
+<section class="offer-section offer-details"><p class="eyebrow">01 / OFFER DETAILS</p><h2>整理後的合作條件</h2><p class="review-help">{{applied?'條件已帶入。核對摘要，需要調整時再展開編輯。':'貼上邀約，讓 Counter 先整理；也可以直接手動輸入。'}}</p>
+<dl v-if="applied" class="offer-extracted-grid offer-applied-summary"><div v-for="[label,value] in currentSummary" :key="label"><dt>{{label}}</dt><dd>{{value}}</dd></div></dl>
+<details class="offer-editor" :open="detailsOpen" @toggle="detailsOpen=$event.target.open"><summary>查看與編輯合作條件</summary><slot/></details></section>
+<section class="offer-section offer-confirmation"><p class="eyebrow">02 / CONFIRM</p><h2>條件完整度</h2><article v-for="g in complete" :key="g.key" class="offer-completeness"><div><h3>{{g.label}}</h3><p>{{g.missingFields.length?(g.key==='payment'&&unclearPayment(model)?'缺少付款期限':g.missing):g.confirmed?'✓ 已核對合作條件':'條件已齊備，可一併確認'}}</p></div><span class="offer-badge">{{g.missingFields.length?'需補充':g.confirmed?'已確認':'未確認'}}</span><button type="button" class="link" @click="edit(g.missingFields[0]||g.keys[0])">{{g.missingFields.length?'補充':'編輯'}}</button><button v-if="!g.missingFields.length&&!g.confirmed" type="button" class="button secondary" @click="model.condition_checks[g.key]='confirmed'">確認{{g.label}}</button></article></section>
+<section class="offer-section offer-risk-section"><p class="eyebrow">03 / RISK ANALYSIS</p><h2>Counter 發現的風險</h2><p class="review-help">只需回應需要釐清的條件。資訊不足可以保持未知，並列入談判。</p><p v-if="evaluationMessage" role="status" class="offer-conflict">{{evaluationMessage}}</p><div class="offer-risks"><article v-for="card in cards" :key="card.key" :data-risk="card.key" class="offer-risk-card" :class="card.severity"><span class="offer-badge">{{card.level}}</span><h3>{{card.title}}</h3><p>{{card.description}}</p><div class="offer-actions"><button v-for="action in card.actions" :key="action[0]" type="button" class="button secondary" :aria-pressed="choices[card.key]===action[0]" @click="act(card,action)">{{action[0]}}</button></div><p class="review-help" role="status">{{choices[card.key]||({issue:'已記錄有此風險',clear:'已確認無此問題'}[model.risk_checks[card.key]])||(model.risk_flags?.includes(card.key)?'先前有風險紀錄':'尚未回應')}}</p></article></div><p v-if="!cards.length">目前沒有需要另外確認的風險項目。</p></section>
+<section class="offer-context-card offer-section" aria-label="本次評估依據"><div class="section-heading"><h2>本次評估依據</h2><RouterLink class="link" to="/settings/profile">編輯創作者情境</RouterLink></div><span v-if="profile===demoCreatorContext" class="offer-badge">範例情境</span><dl class="offer-profile-grid"><div v-for="[label,value] in [['帳號階段',({cold_start:'冷啟動',growth:'成長期',mature:'成熟期'}[profile.account_stage])],['目前目標',profile.goals],['主要受眾',profile.current_audience],['每週可投入時間',profile.time_budget]]" :key="label"><dt>{{label}}</dt><dd>{{value||'尚未設定'}}</dd></div></dl></section>
+<section class="offer-evaluation offer-section"><p class="eyebrow">04 / COUNTER EVALUATION</p><div class="section-heading"><h2>Counter 評估</h2><button type="button" class="button" @click="evaluate">{{assessment?'重新評估':'評估這份邀約'}}</button></div><template v-if="assessment"><div class="offer-metrics"><article v-for="[label,value] in assessment.metrics" :key="label"><span>{{label}}</span><strong>{{value}}</strong></article></div><p>{{assessment.explanation}}</p><div class="offer-recommendation" role="status"><h3>建議：{{assessment.recommendation}}</h3><ul class="offer-reasons"><li v-for="reason in assessment.reasons" :key="reason.text"><span aria-hidden="true">{{reason.kind==='positive'?'✓':'⚠'}}</span> {{reason.text}}</li></ul><template v-if="assessment.priorities.length"><h4>建議優先談這 {{assessment.priorities.length}} 件事</h4><ol><li v-for="item in assessment.priorities" :key="item">{{item}}</li></ol></template></div></template><p v-else class="offer-empty">回應上方疑點後，Counter 會結合你的創作者情境，說明這份邀約是否適合，以及下一步該談什麼。</p></section>
 </div></template>
