@@ -985,7 +985,7 @@ end $$;
 create table if not exists public.member_requests (
  id uuid primary key, email text not null unique, username text not null unique,
  nickname text not null, desired_role text not null check(desired_role in ('member','admin')),
- member_id uuid references auth.users(id), created_by uuid not null references public.profiles(id),
+ member_id uuid references auth.users(id), created_by uuid references public.profiles(id), created_by_environment text,
  created_at timestamptz not null default now()
 );
 alter table public.member_requests enable row level security;

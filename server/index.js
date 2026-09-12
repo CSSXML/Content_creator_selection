@@ -53,12 +53,6 @@ async function api(req,env,headers,ctx) {
   if(path==='/me' && method==='GET') return profile
   if(path.startsWith('/admin/database/')) return maintenanceRoute(req,env,db,profile,path)
   if(environmentAdmin && path==='/state' && method==='GET')return {profile,system_weights:check(await db.admin.from('system_score_weights').select('*').eq('id',1).single()),system_rules:check(await db.admin.from('system_score_rules').select('*').eq('id',1).single())}
-  if(environmentAdmin && path.startsWith('/admin/') && method!=='GET') {
-    const account=check(await db.admin.from('login_accounts').select('owner_id').eq('username',env.admin).maybeSingle())
-    const existing=account && check(await db.admin.from('profiles').select('*').eq('id',account.owner_id).single())
-    if(!existing?.is_active || existing.role!=='admin')throw new HttpError(409,'請先將 admin 對應至現有、啟用中的管理者帳號，才能寫入管理資料。Supabase 狀態與增補仍可使用。')
-    profile={...existing,env_admin:true}
-  }
   if(path==='/state' && method==='GET') return state(db,profile)
   if(path==='/auth/password' && method==='POST') {
     const {password}=z.object({password:z.string().min(12).max(128)}).parse(await body(req))
@@ -117,7 +111,7 @@ async function api(req,env,headers,ctx) {
       let r=check(await db.admin.from('member_requests').select('*').eq('id',b.request_id).maybeSingle())
       if(!r) {
         if(check(await db.admin.rpc('find_auth_user',{p_email:b.email}))) throw new HttpError(409,'此 Email 已建立，請至會員列表管理。')
-        r=check(await db.admin.from('member_requests').insert({id:b.request_id,email:b.email,username:b.username,nickname:b.nickname,desired_role:b.role,created_by:profile.id}).select().single())
+        r=check(await db.admin.from('member_requests').insert({id:b.request_id,email:b.email,username:b.username,nickname:b.nickname,desired_role:b.role,created_by:environmentAdmin?null:profile.id,...(environmentAdmin?{created_by_environment:profile.nickname}:{})}).select().single())
       }
       if(r.email!==b.email || r.username!==b.username || r.desired_role!==b.role || r.nickname!==b.nickname) throw new HttpError(409,'請求已綁定其他會員資料，請重新開啟新增表單。')
       let uid=r.member_id || check(await db.admin.rpc('find_auth_user',{p_email:b.email}))
@@ -145,7 +139,7 @@ async function api(req,env,headers,ctx) {
       if(!active.is_active) throw new HttpError(409,'帳號已停用。')
       return sendJob(db.admin,env,req,job)
     }
-    if(path==='/admin/score-weights' && method==='PUT') { const b=weightsSchema.parse(await body(req));check(await db.admin.from('system_score_weights').update({...b,updated_by:profile.id}).eq('id',1));return {ok:true} }
+    if(path==='/admin/score-weights' && method==='PUT') { const b=weightsSchema.parse(await body(req));check(await db.admin.from('system_score_weights').update({...b,updated_by:environmentAdmin?null:profile.id}).eq('id',1).select().single());return {ok:true} }
     if(path==='/admin/score-rules' && method==='PUT') { const b=settings.rules.parse(await body(req));check(await db.admin.from('system_score_rules').update(b).eq('id',1));return {ok:true} }
   }
   throw new HttpError(404,'找不到此功能。')
