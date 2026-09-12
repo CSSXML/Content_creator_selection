@@ -83,3 +83,44 @@ describe('Mellow Coffee revisions, timing and relative exclusivity',()=>{
   expect(m.delivery_date).toBeUndefined();expect(m.other_requirements).toContain('October 14')
  })
 })
+// Composite fixture retains the supplied GlowHaus clauses verbatim and fills in stated supporting terms.
+const glowhaus=readFileSync(new URL('./fixtures/glowhaus-invitation.txt',import.meta.url),'utf8')
+describe('GlowHaus natural phrasing and deferred paid authorization',()=>{
+ it('extracts all core terms without adding unknowns',()=>{
+  const r=extractInvitation(glowhaus,caseFields),m=r.values
+  expect(r.brand).toBe('GlowHaus');expect(m.product_name).toBe('GlowHaus Mini Light')
+  expect(m.platform).toBe('TikTok, Instagram');expect(m.quantity).toBe(5)
+  expect(m.content_format).toBe('1 TikTok video + 1 Instagram Reel + 3 Instagram Story frames')
+  expect(m.proposed_amount).toBe(1500);expect(m.proposed_currency).toBe('USD')
+  expect(r.rows.find(r=>r.label==='發布日期').value).toBe('November 12–16, 2026')
+  expect(m.publish_date).toBeUndefined();expect(m.delivery_date).toBe('2026-11-05')
+  expect(m.revision_limit).toBe(2);expect(m.payment_terms).toContain('Net 30 from receipt of final invoice')
+  expect(m.license_duration).toContain('Organic: 120 days');expect(m.ad_usage).toBe(false)
+  expect(m.competitor_restriction).toContain('7 days before post and 21 days after post')
+  expect(r.rows.find(r=>r.label==='Paid advertising')).toMatchObject({status:'explicit',value:'目前未授權；若品牌未來需要，將另行協商期限與費用。'})
+  expect(r.uncertainties).toEqual([])
+  const saved=resources.deals.parse({...m,status:'negotiating',sponsor_id:'10000000-0000-4000-8000-000000000001'})
+  expect(uncertainTerms(JSON.parse(JSON.stringify(saved)))).toEqual([])
+ })
+ it.each(['between November 12 and November 16, 2026','from November 12 to November 16, 2026','November 12–16, 2026'])('normalizes posting ranges: %s',range=>{
+  const r=parseEnglishInvitation(`Our posting window is ${range}. First cut due by November 5.`)
+  expect(r.rows.find(r=>r.label==='發布日期').value).toBe('November 12–16, 2026');expect(r.values.delivery_date).toBe('2026-11-05')
+ })
+ it.each(['first cut','first draft','draft','initial version','preview'])('recognizes the draft synonym %s',term=>{
+  expect(parseEnglishInvitation(`Published between November 12 and November 16, 2026. Please send your ${term} by November 5.`).values.delivery_date).toBe('2026-11-05')
+ })
+ it.each([['one TikTok',1],['two posts',2],['three Story frames',3],['four videos',4],['five Instagram Stories',5],['a Reel',1],['an Instagram Story',1]])('recognizes written quantities: %s',(term,count)=>{
+  expect(parseEnglishInvitation(`We request ${term}.`).values.quantity).toBe(count)
+ })
+ it.each(['Our budget for everything is $1,500 USD','Our budget is USD 1500','We offer $1,500 USD'])('recognizes compensation phrasing: %s',text=>{
+  expect(parseEnglishInvitation(text).values).toMatchObject({proposed_amount:1500,proposed_currency:'USD'})
+ })
+ it('keeps a requested paid grant unresolved rather than mistaking it for a future-only discussion',()=>{
+  const m=parseEnglishInvitation('We may repost organically for 120 days. We would like to use the content in paid advertising, but the duration has not been finalized.').values
+  expect(scopedTerms(m).paidUnknown).toBe(true);expect(m.ad_usage).not.toBe(false)
+ })
+ it('works without a hardcoded brand name',()=>{
+  const r=extractInvitation(glowhaus.replaceAll('GlowHaus','BrightLab'),caseFields)
+  expect(r.brand).toBe('BrightLab');expect(r.values.proposed_amount).toBe(1500);expect(r.uncertainties).toEqual([])
+ })
+})
