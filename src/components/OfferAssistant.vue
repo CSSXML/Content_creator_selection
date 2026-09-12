@@ -9,7 +9,7 @@ const detailsOpen=ref(Boolean(props.model.id)),applied=ref(false),choices=ref({}
 const profile=computed(()=>creatorContext(props.context))
 const complete=computed(()=>termGroups.map(g=>{
  const missing=missingFields(props.model,g)
- const partial=uncertainTerms(props.model).filter(u=>u.state==='PARTIALLY_SPECIFIED'&&(g.key==='deliverables'?u.key==='counter_draft_timing':g.key==='rights'&&['counter_revision_policy','counter_website'].includes(u.key)))
+ const partial=uncertainTerms(props.model).filter(u=>u.state==='PARTIALLY_SPECIFIED'&&(g.key==='deliverables'?['counter_draft_timing','counter_platform','counter_format','counter_posting'].includes(u.key):g.key==='payment'?u.key==='counter_currency':g.key==='rights'&&['counter_revision_policy','counter_website','counter_sharing','counter_exclusivity'].includes(u.key)))
  return {...g,missingFields:missing,partialOnly:missing.length>0&&missing.every(k=>partial.some(u=>u.field===k)),partialSummary:partial.map(u=>u.title).join('、'),confirmed:props.model.condition_checks[g.key]==='confirmed'}
 }))
 const conflicts=computed(()=>preview.value?planExtraction(props.model,preview.value,props.sponsors).conflicts:[])
@@ -22,7 +22,7 @@ const currentSummary=computed(()=>[
 ].filter(([,v])=>present(v)))
 const cards=computed(()=>[
  ...(!present(props.model.revision_limit)?[{key:'counter_revision',field:'revision_limit',title:'修改次數未設定',severity:'warning',level:'需確認',description:'Brief 沒有說明品牌最多可以要求幾次修改，可能增加額外工作量。',actions:[['確認有限制','edit'],['確實未限制','issue'],['確認未知','unknown']]}]:[]),
- ...uncertainTerms(props.model).filter(u=>['counter_usage','counter_paid_usage','counter_exclusivity','counter_revision_policy','counter_website','counter_draft_timing'].includes(u.key)).map(u=>({...u,severity:'info',level:'待釐清',actions:[['補充條件','edit'],['確認未知','unknown']]})),
+ ...uncertainTerms(props.model).filter(u=>['counter_usage','counter_paid_usage','counter_exclusivity','counter_revision_policy','counter_website','counter_draft_timing','counter_platform','counter_format','counter_posting','counter_sharing','counter_currency'].includes(u.key)).map(u=>({...u,severity:'info',level:'待釐清',actions:[['補充條件','edit'],['確認未知','unknown']]})),
  ...(permanentUsage(props.model)?[{key:'counter_perpetual',field:'license_duration',title:'永久授權',severity:'high',level:'HIGH RISK',description:'品牌可永久使用你的內容，可能影響未來內容控制與其他品牌合作。',actions:[['接受','issue'],['希望重新談判','issue']]}]:[]),
  ...(unclearPayment(props.model)?[{key:'counter_payment',field:'payment_terms',title:'付款條件不明',severity:'info',level:'待釐清',description:'目前未找到明確付款期限或付款方式。',actions:[['補充條件','edit'],['確認未知','unknown']]}]:[]),
  ...(props.risks||[]).filter(r=>r.enabled).map(r=>({key:r.key,title:r.label,severity:'warning',level:'個人風險項目',description:'請依邀約原文核對這項條件。',actions:[['已確認無此問題','clear'],['有此問題','issue'],['確認未知','unknown']]}))
@@ -32,7 +32,7 @@ watch(()=>JSON.stringify([props.model,props.context,props.risks]),()=>{assessmen
 watch(text,()=>{preview.value=null;message.value=''})
 for(const g of termGroups)watch(()=>JSON.stringify(g.keys.map(k=>props.model[k])),()=>{props.model.condition_checks[g.key]='unknown'},{flush:'sync'})
 // Editing one term invalidates only its associated response, never unrelated saved risks.
-for(const [field,keys] of [['revision_limit',['counter_revision','counter_revision_policy']],['other_requirements',['counter_revision_policy','counter_draft_timing']],['license_duration',['counter_usage','counter_perpetual','counter_paid_usage','counter_website']],['license_media',['counter_usage','counter_paid_usage','counter_website']],['payment_terms',['counter_payment']],['competitor_restriction',['counter_exclusivity']]]){
+for(const [field,keys] of [['revision_limit',['counter_revision','counter_revision_policy']],['other_requirements',['counter_revision_policy','counter_draft_timing','counter_platform','counter_posting']],['content_format',['counter_format']],['proposed_currency',['counter_currency']],['license_duration',['counter_usage','counter_perpetual','counter_paid_usage','counter_website','counter_sharing']],['license_media',['counter_usage','counter_paid_usage','counter_website','counter_sharing']],['payment_terms',['counter_payment']],['competitor_restriction',['counter_exclusivity']]]){
  watch(()=>JSON.stringify(props.model[field]),()=>{if(field==='other_requirements')props.model.condition_checks.rights='unknown';for(const key of keys){delete choices.value[key];delete props.model.risk_checks[key];props.model.risk_flags=(props.model.risk_flags||[]).filter(k=>k!==key)}},{flush:'sync'})
 }
 async function edit(key){detailsOpen.value=true;await nextTick();const label=root.value.querySelector(`[data-offer-field="${key}"]`);if(label){label.closest('details')?.setAttribute('open','');label.scrollIntoView({behavior:'smooth',block:'center'});label.querySelector('input,textarea,select')?.focus({preventScroll:true})}}

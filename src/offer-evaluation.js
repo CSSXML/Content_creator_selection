@@ -18,6 +18,11 @@ export function evaluateOffer(model,context={},risks=[],choices={}){
  const negotiate=uncertainties.length||permanent||issues.length||incomplete||customUnknown
  const reject=overloaded&&permanent&&choices.counter_perpetual==='希望重新談判'
  const priorities=[
+  ...(uncertainties.some(u=>u.key==='counter_platform')?['確認實際合作平台，將尚未定案的平台另列選項。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_format')?['明訂短影音形式與交付數量。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_posting')?['把約略發布期間改成雙方確認的日期。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_sharing')?['列明自有頻道分享範圍、期限及未來行銷另行議價條件。']:[]),
+  ...(uncertainties.some(u=>u.key==='counter_currency')?['確認報酬使用的幣別。']:[]),
   ...(uncertainties.some(u=>u.key==='counter_revision_policy')?['確認額外事實修正的適用範圍與次數。']:[]),
   ...(uncertainties.some(u=>u.key==='counter_website')?['確認網站片段的使用起訖與範圍。']:[]),
   ...(uncertainties.some(u=>u.key==='counter_draft_timing')?['依發布時間確認確切草稿交付日。']:[]),

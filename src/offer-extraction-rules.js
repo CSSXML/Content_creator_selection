@@ -1,3 +1,4 @@
+import {platformMentions,exclusivityConfidence} from './offer-term-confidence.js'
 // Conservative English invitation rules. Never infer a currency from a bare dollar sign.
 const durationPattern=String.raw`(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:days?|months?|years?)`
 export const durationIn=text=>text?.match(new RegExp(durationPattern,'i'))?.[0]
@@ -30,14 +31,18 @@ export function parseEnglishInvitation(raw){
  add('合作品牌',brand)
  const product=text.match(/(?:highlight our|launch of our new|introduc(?:e|ing) our(?: new)?)\s+(.+?)(?=\s+and\s|[.!?])/i)?.[1]
  if(product){values.product_name=product;add('產品名稱',product)}
- const platforms=[...new Set([...text.matchAll(/\b(TikTok|Instagram|YouTube|Facebook|Threads)\b/gi)].map(m=>({tiktok:'TikTok',instagram:'Instagram',youtube:'YouTube',facebook:'Facebook',threads:'Threads'}[m[1].toLowerCase()])))];if(platforms.length){values.platform=platforms.join(', ');add('平台',values.platform)}
+ const platforms=platformMentions(text),confirmedPlatforms=platforms.filter(p=>p.status==='explicit'),possiblePlatforms=platforms.filter(p=>p.status==='partial')
+ if(confirmedPlatforms.length)values.platform=confirmedPlatforms.map(p=>p.name).join(', ')
+ if(possiblePlatforms.length){for(const p of platforms)add(p.name,p.status==='partial'?p.evidence:'Confirmed',p.status);values.other_requirements='Possible platforms: '+possiblePlatforms.map(p=>p.evidence).join(' / ')}
+ else if(platforms.length)add('平台',values.platform)
  const numbers={one:1,two:2,three:3,four:4,five:5,a:1,an:1}
  const items=[...text.matchAll(/\b(\d+|one|two|three|four|five|a|an)\s+((?:(?:TikTok|Instagram|YouTube|Facebook|Threads)\s*)?(?:short-form videos?|Story frames?|Stories|Story|Reels?|posts?|videos?|Shorts?)(?!-)|TikTok)\b(?:\s*\(([^)]*(?:seconds|秒)[^)]*)\))?(?:\s+on\s+(Instagram|TikTok|YouTube|Facebook|Threads))?/gi)].map(m=>({quantity:numbers[m[1].toLowerCase()]??Number(m[1]),format:/^TikTok$/i.test(m[2])?'TikTok video':m[4]?`${m[4]} ${m[2]}`:m[2],length:m[3]})).filter(m=>m.quantity<=100000)
  if(items.length){values.quantity=items.reduce((sum,m)=>sum+m.quantity,0);values.content_format=items.map(m=>`${m.quantity} ${m.format}${m.length?' ('+m.length+')':''}`).join(' + ');add('交付內容',values.content_format.replaceAll(' + ','\n'))}
+ if(!items.length){const format=text.match(/(?:some\s+)?short-form content/i)?.[0];if(format){values.content_format=format;add('內容形式',format+'；exact format not finalized','partial')}}
  const feeSentence=sentences.find(s=>/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i.test(s))?.split(/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i).slice(1).join(' ')
  const money=feeSentence?.match(/(?:(USD|TWD|EUR|GBP|CAD|AUD)\s*)?([$€£])?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(USD|TWD|EUR|GBP|CAD|AUD)?/i)
  if(money){values.proposed_amount=Number(money[3].replaceAll(',',''));const currency=money[1]||money[4]||({'€':'EUR','£':'GBP'}[money[2]]);if(currency)values.proposed_currency=currency.toUpperCase();add('報酬',`${values.proposed_currency||'幣別待確認'} ${money[2]||''}${money[3]}`,currency?'explicit':'partial')}
- const benefit=sentences.find(s=>/complimentary products|retail value|at no cost/i.test(s));if(benefit){const amount=benefit.match(/(?:approximately|retail value:?)[^$\d]*\$?([\d,]+)/i)?.[1];values.expected_benefit=amount?`${product&&benefit.includes(product)?product:'免費產品'}（價值約 $${amount}）`:benefit;add('額外效益',values.expected_benefit)}
+ const benefit=sentences.find(s=>/complimentary products|free products|retail value|at no cost/i.test(s));if(benefit){const amount=benefit.match(/(?:approximately|retail value:?)[^$\d]*\$?([\d,]+)/i)?.[1];values.expected_benefit=amount?`${product&&benefit.includes(product)?product:'免費產品'}（價值約 $${amount}）`:benefit;add('額外效益',values.expected_benefit)}
  // Anchor each date to its own clause, not the first date anywhere in a mixed sentence.
  const launchSentence=sentences.find(s=>/week of.+launch|launch.+week of/i.test(s))
  const launch=dateFrom(launchSentence),launchYear=launch?.label.match(/20\d{2}/)?.[0]
@@ -57,7 +62,8 @@ export function parseEnglishInvitation(raw){
  if(launch){add('Launch window','Week of '+launch.label);timing.push('Launch window: Week of '+launch.label)}
  if(publish){add('發布日期',publish.label);timing.push('發布期間：'+publish.label)}
  if(draft||relative){const approximate=relative&&/approximately|about/i.test(relative);add(approximate?'Draft timing':'Draft deadline',draft?.label||relative,approximate?'partial':'explicit');timing.push((approximate?'Draft timing: ':'Draft deadline：')+(draft?.label||relative))}
- if(timing.length)values.other_requirements=timing.join('\n')
+ if(!publish){const vague=sentences.find(s=>/(?:posting|publish|go live|post|content|launch)/i.test(s)&&/(?:around|approximately|sometime|could).*(?:mid-|October|November|December|January|February|March|April|May|June|July|August|September)/i.test(s));if(vague){add('發布時間',vague,'partial');timing.push('Posting timing: '+vague)}}
+ if(timing.length)values.other_requirements=[values.other_requirements,...timing].filter(Boolean).join('\n')
  const payment=sentences.find(s=>/\bpayment\b|\bnet\s*(?:30|45|60|90)\b/i.test(s));if(payment){values.payment_terms=payment; if(/\d+\s+days|net\s*\d+/i.test(payment))add('付款條件',payment)}
  const organic=sentences.find(s=>/repost|organic/i.test(s)),paid=sentences.find(s=>/paid social|paid advertising|paid ads|paid usage|paid media|digital marketing/i.test(s))
  // Keep scopes separate in persisted text; a duration on organic never covers paid use.
@@ -73,6 +79,14 @@ export function parseEnglishInvitation(raw){
  if(organicDuration)add('Organic usage',organic)
  if(paidDeferred)add(paidExcluded?'Paid media':'Paid advertising','目前未授權；若品牌未來需要，將另行協商期限與費用。')
  else if(paid&&organicDuration)add('Paid advertising',[paidDuration||'使用範圍已提出，期限未定',...(paidFeePending?['額外授權費用未定']:[])].join('；'),paidDuration&&!paidFeePending?'explicit':'partial')
+ const sharing=sentences.find(s=>/share (?:your |the )?content on (?:our|brand-owned|owned) channels/i.test(s))
+ if(sharing&&!organic){
+  values.license_media=[...(values.license_media||[]),'Brand-owned sharing']
+  const possibleMarketing=/potentially|possibly|maybe|may|could/i.test(sharing)&&/marketing/i.test(sharing)
+  if(possibleMarketing)values.license_media.push('Possible marketing')
+  values.license_duration=[values.license_duration,'Organic: 未定',...(possibleMarketing?['Marketing: possible; scope/duration/fee unknown']:[])].filter(Boolean).join('\n')
+  add('內容授權',sharing,'partial')
+ }
  const website=sentences.find(s=>/\bwebsite\b/i.test(s)&&/feature|use|clip|content/i.test(s))
  if(website){
   const period=durationIn(website)||website.match(/during the campaign/i)?.[0]
@@ -80,7 +94,7 @@ export function parseEnglishInvitation(raw){
   values.license_duration=[values.license_duration,...(period?['Website: '+period]:[])].filter(Boolean).join('\n')||undefined
   add('Website usage',website,durationIn(website)?'explicit':'partial')
  }
- const exclusivity=sentences.find(s=>/competing\s+(?:[\w/-]+\s+){0,8}brands|competitor|other\s+(?:[\w/-]+\s+){0,8}brands/i.test(s));if(exclusivity){values.competitor_restriction=exclusivity;add('競品限制',exclusivity,/during the campaign period/i.test(exclusivity)?'partial':'explicit')}
+ const exclusivity=sentences.find(s=>/competing\s+(?:[\w/-]+\s+){0,8}brands|competitor|other\s+(?:[\w/-]+\s+){0,8}brands/i.test(s));if(exclusivity){values.competitor_restriction=exclusivity;add('競品限制',exclusivity,exclusivityConfidence(exclusivity).partial?'partial':'explicit')}
  const revision=text.match(/(?:up to|maximum of|at most|no more than)\s+(\d+|one|two|three)\s+(?:rounds? of\s+)?(?:reasonable\s+)?(?:revisions?|edits?|revision rounds?)/i)||text.match(/(\d+|one|two|three)\s+(?:revision rounds?|rounds? of revisions?)\s+(?:maximum|max|included)/i)||text.match(/(?:include|includes)\s+(\d+|one|two|three)\s+rounds? of revisions?/i)||text.match(/(\d+|one|two|three)\s+rounds? of revisions?,?\s+with additional/i)
  if(revision){
   values.revision_limit=Number(revision[1])||({one:1,two:2,three:3}[revision[1].toLowerCase()])||0
@@ -104,7 +118,11 @@ export function scopedTerms(model){
  const websiteUnknown=/website/i.test(media)&&!durationIn(websiteLine)
  const revisionPartial=model.revision_limit!=null&&/^Revision policy:.*additional.*(?:factual|corrections|changes)/im.test(model.other_requirements||'')
  const draftApproximate=/^Draft timing:.*(?:approximately|about)/im.test(model.other_requirements||'')&&!model.delivery_date
+ const platformPartial=/^Possible platforms:/im.test(model.other_requirements||'')
+ const formatPartial=/short-form content/i.test(model.content_format||'')
+ const postingPartial=/^Posting timing:/im.test(model.other_requirements||'')&&!model.publish_date
+ const sharingPartial=/Brand-owned sharing/i.test(media)&&!durationIn(duration.split('\n').find(l=>/^Organic:/i.test(l)))
  const restriction=model.competitor_restriction||''
- const exclusivityUnknown=/during the campaign period/i.test(restriction)&&!/(?:from|between)\s+.+\s+(?:to|and|through|until)\s+/i.test(restriction)
- return {paidUnknown,paidDurationUnknown,paidFeeUnknown,exclusivityUnknown,websiteUnknown,revisionPartial,draftApproximate}
+ const exclusivityUnknown=exclusivityConfidence(restriction).partial
+ return {paidUnknown,paidDurationUnknown,paidFeeUnknown,exclusivityUnknown,websiteUnknown,revisionPartial,draftApproximate,platformPartial,formatPartial,postingPartial,sharingPartial}
 }

@@ -168,3 +168,50 @@ describe('Aura semantic extraction and three-state terms',()=>{
   expect(m.ad_usage).toBe(false);expect(uncertainTerms(m).some(u=>u.key==='counter_paid_usage')).toBe(false)
  })
 })
+// Composite stress fixture from the supplied Bloom clauses and stated commercial terms.
+const bloom=readFileSync(new URL('./fixtures/bloom-invitation.txt',import.meta.url),'utf8')
+describe('Bloom confidence and partial clauses',()=>{
+ it('separates confirmed, partial and missing terms without discarding useful source text',()=>{
+  const r=extractInvitation(bloom,caseFields),m=r.values
+  expect(r.brand).toBe('Bloom');expect(m.platform).toBe('Instagram')
+  expect(r.rows.find(r=>r.label==='Instagram').state).toBe('CONFIRMED')
+  expect(r.rows.find(r=>r.label==='TikTok')).toMatchObject({state:'PARTIALLY_SPECIFIED',status:'partial'})
+  expect(m.other_requirements).toContain('maybe TikTok');expect(m.proposed_amount).toBe(400);expect(m.proposed_currency).toBeUndefined()
+  expect(r.rows.find(r=>r.label==='報酬').state).toBe('PARTIALLY_SPECIFIED')
+  expect(m.expected_benefit).toContain('free products');expect(m.quantity).toBeUndefined()
+  expect(r.rows.find(r=>r.label==='內容形式').state).toBe('PARTIALLY_SPECIFIED')
+  expect(r.rows.find(r=>r.label==='發布時間').state).toBe('PARTIALLY_SPECIFIED');expect(m.publish_date).toBeUndefined()
+  expect(r.rows.find(r=>r.label==='競品限制').state).toBe('PARTIALLY_SPECIFIED')
+  expect(m.competitor_restriction).toContain('generally');expect(m.competitor_restriction).toContain('around the campaign period')
+  expect(r.rows.find(r=>r.label==='內容授權').state).toBe('PARTIALLY_SPECIFIED');expect(m.license_media).toContain('Brand-owned sharing');expect(m.license_media).toContain('Possible marketing');expect(m.ad_usage).toBeUndefined()
+  expect(r.uncertainties.find(u=>u.key==='counter_sharing').state).toBe('PARTIALLY_SPECIFIED')
+  expect(r.uncertainties.find(u=>u.key==='counter_exclusivity').state).toBe('PARTIALLY_SPECIFIED')
+  expect(r.uncertainties.filter(u=>u.state==='MISSING').map(u=>u.key).sort()).toEqual(['counter_payment','counter_revision','quantity'])
+  expect(r.uncertainties.some(u=>u.key==='counter_usage')).toBe(false)
+ })
+ it.each(['maybe TikTok','potentially TikTok','possibly TikTok','we may also use TikTok','considering TikTok','we could also use TikTok'])('does not promote a possible platform: %s',phrase=>{
+  const r=extractInvitation(`Some content for Instagram and ${phrase}.`,caseFields)
+  expect(r.values.platform).toBe('Instagram');expect(r.rows.find(r=>r.label==='TikTok').state).toBe('PARTIALLY_SPECIFIED')
+ })
+ it.each(['on Instagram and TikTok','for Instagram','publish on TikTok'])('preserves affirmative platforms: %s',phrase=>{
+  const r=parseEnglishInvitation(phrase);expect(r.values.platform).toBe(phrase.includes('and')?'Instagram, TikTok':phrase.includes('Instagram')?'Instagram':'TikTok')
+  expect(r.rows.find(r=>r.label==='平台').status).toBe('explicit')
+ })
+ it('supports possibly Instagram with no confirmed platform',()=>{
+  const r=extractInvitation('Possibly Instagram.',caseFields);expect(r.values.platform).toBeUndefined();expect(r.rows.find(r=>r.label==='Instagram').state).toBe('PARTIALLY_SPECIFIED')
+ })
+ it('does not make competitor scope precise just because dates are present',()=>{
+  const r=extractInvitation('Avoid direct competitors from October 1 to October 10, 2026.',caseFields)
+  expect(r.rows.find(r=>r.label==='競品限制').state).toBe('PARTIALLY_SPECIFIED')
+ })
+ it('retains partial classifications after saving with a user-confirmed currency',()=>{
+  const m=extractInvitation(bloom,caseFields).values
+  const saved=JSON.parse(JSON.stringify(resources.deals.parse({...m,proposed_currency:'USD',status:'negotiating',sponsor_id:'10000000-0000-4000-8000-000000000001'})))
+  expect(saved.platform).toBe('Instagram');expect(saved.other_requirements).toContain('maybe TikTok')
+  for(const key of ['counter_platform','counter_format','counter_posting','counter_exclusivity','counter_sharing'])expect(uncertainTerms(saved).find(u=>u.key===key).state).toBe('PARTIALLY_SPECIFIED')
+  expect(evaluateOffer(saved).recommendation).toBe('談判')
+ })
+ it('is not tied to the Bloom brand',()=>{
+  const r=extractInvitation(bloom.replaceAll('Bloom','Petal'),caseFields);expect(r.brand).toBe('Petal');expect(r.values.platform).toBe('Instagram');expect(r.rows.find(r=>r.label==='內容授權').state).toBe('PARTIALLY_SPECIFIED')
+ })
+})
