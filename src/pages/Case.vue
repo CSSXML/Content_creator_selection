@@ -1,15 +1,17 @@
 <script setup>
-import {ref,computed,toRaw} from 'vue'
+import {ref,computed} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {store,run,save,api,refresh,statusLabels} from '../store.js'
 import Fields from '../components/Fields.vue'
 import Photos from '../components/Photos.vue'
 import {caseFields,baseFields,clean} from '../fields.js'
-import {labels} from '../../shared/scoring.js'
+import {labels,scoreDeals} from '../../shared/scoring.js'
+import {resources} from '../../shared/validation.js'
 import {reviewConditions,relatedDeals} from '../../shared/review.js'
 const route=useRoute(),router=useRouter(),id=route.params.id
 const existing=computed(()=>store.data?.deals.find(d=>d.id===id))
-const clone=v=>structuredClone(toRaw(v))
+// API/form data is JSON; strip nested Vue proxies as well as the outer object.
+const clone=v=>JSON.parse(JSON.stringify(v))
 const model=ref(existing.value?clone(existing.value):{sponsor_id:route.query.sponsor||null,status:'negotiating',category_tags:[],license_media:[],risk_flags:[],stage_value_score:null})
 model.value.condition_checks ||= {};model.value.risk_checks ||= {}
 const decision=ref({id:crypto.randomUUID(),direction:'negotiate',reasoning:'',reply_draft:''})
@@ -23,7 +25,7 @@ const fields=computed(()=>[{key:'sponsor_id',label:'合作廠商',type:'select',
 const firstKeys=['sponsor_id','status','product_name','platform','content_format','quantity','proposed_amount','proposed_currency','offer_raw_text','expected_benefit','stage_value_score']
 const basics=computed(()=>fields.value.filter(f=>firstKeys.includes(f.key)))
 const more=computed(()=>fields.value.filter(f=>!firstKeys.includes(f.key)))
-const tab=ref(route.params.mode==='outcome'?'decision':'details'),brandName=ref(''),showBrand=ref(false),showBase=ref(false),base=ref({})
+const tab=ref(route.params.mode==='outcome'?'decision':'details'),brandName=ref(''),showBrand=ref(!store.data.sponsors.length),showBase=ref(false),base=ref({}),formError=ref(''),savedId=ref(id)
 const benefitLabels={achieved:'已實現',partial:'部分實現',not_achieved:'未實現',unknown:'尚無法判斷'}
 function brand(d){return store.data.sponsors.find(s=>s.id===d.sponsor_id)?.name||'未命名品牌'}
 function result(d){return store.data.deal_outcomes.find(o=>o.deal_id===d.id)}
@@ -32,9 +34,25 @@ function value(d,k){const v=d[k];return v==null||v===''?'待確認':typeof v==='
 function amount(d){return `${d.final_amount??d.proposed_amount??'待確認'} ${d.final_amount!=null?d.final_currency||'':d.proposed_currency||''}`}
 function toggle(d,checked){if(checked)selected.value[d.id]=d.matchReasons.join('、')||'手動選擇';else delete selected.value[d.id]}
 function openBase(){const currency=model.value.final_amount!=null?model.value.final_currency:model.value.proposed_currency;const found=store.data.base_price_rules.find(r=>r.content_format===model.value.content_format&&r.currency===currency);base.value=found?clone(found):{content_format:model.value.content_format||'',currency:currency||''};showBase.value=true}
-async function saveBrand(){await run(async()=>{const row=await save('/data/sponsors',{name:brandName.value,tags:[]});model.value.sponsor_id=row.id;await refresh();showBrand.value=false;brandName.value='';store.notice='品牌已建立，可繼續填寫邀約。'})}
+async function saveBrand(){await run(async()=>{const row=await save('/data/sponsors',{name:brandName.value,tags:[]});model.value.sponsor_id=row.id;store.data.sponsors=[...store.data.sponsors.filter(s=>s.id!==row.id),row];showBrand.value=false;brandName.value='';formError.value='';store.notice='品牌已建立，可繼續填寫邀約。';try{await refresh()}catch(e){store.error='品牌已建立，但清單重新載入失敗：'+e.message}})}
 async function saveBase(){await run(async()=>{const b={...clean(base.value,baseFields),currency:base.value.currency.toUpperCase(),score_bands:base.value.score_bands??null};await save('/data/base_price_rules'+(base.value.id?'/'+base.value.id:''),b,base.value.id?'PUT':'POST');await refresh();showBase.value=false;store.notice='基準價已保存。'})}
-async function submit(){await run(async()=>{const b={...clean(model.value,fields.value),condition_checks:model.value.condition_checks,risk_checks:model.value.risk_checks,risk_flags:[...new Set([...(model.value.risk_flags||[]).filter(k=>!['clear','issue'].includes(model.value.risk_checks[k])),...Object.entries(model.value.risk_checks).filter(([,v])=>v==='issue').map(([k])=>k)])]};for(const k of ['proposed_currency','final_currency'])if(b[k])b[k]=b[k].toUpperCase();const row=await save('/data/deals'+(id?'/'+id:''),b,id?'PUT':'POST');await refresh();store.notice='案件已儲存，條件與評分已更新。';router.replace('/offers/'+row.id)})}
+async function submit(){await run(async()=>{
+ formError.value=''
+ try{
+  if(!store.data.sponsors.some(s=>s.id===model.value.sponsor_id))throw new Error('請先建立品牌，並選擇合作廠商。')
+  const b={...clean(model.value,fields.value),condition_checks:model.value.condition_checks,risk_checks:model.value.risk_checks,risk_flags:[...new Set([...(model.value.risk_flags||[]).filter(k=>!['clear','issue'].includes(model.value.risk_checks[k])),...Object.entries(model.value.risk_checks).filter(([,v])=>v==='issue').map(([k])=>k)])]}
+  for(const k of ['proposed_currency','final_currency'])if(b[k])b[k]=b[k].trim().toUpperCase()
+  const parsed=resources.deals.safeParse(b)
+  if(!parsed.success)throw new Error(parsed.error.issues.map(i=>`${fields.value.find(f=>f.key===i.path[0])?.label||'合作條件'}：${i.message}`).join('；'))
+  const row=await save('/data/deals'+(savedId.value?'/'+savedId.value:''),parsed.data,savedId.value?'PUT':'POST')
+  savedId.value=row.id
+  const data=store.data
+  data.deals=scoreDeals([...data.deals.filter(d=>d.id!==row.id),row],{preferences:data.preferences||{},weights:data.personal_weights||data.system_weights,rules:data.base_price_rules,sponsors:data.sponsors,systemRules:data.system_rules})
+  await router.replace('/offers/'+row.id)
+  try{await refresh()}catch(e){store.error='案件已寫入資料庫，不需重複新增。重新載入失敗：'+e.message}
+  store.notice='案件已儲存，條件與評分已更新。'
+ }catch(e){formError.value=e.message;throw e}
+})}
 async function saveDecision(){await run(async()=>{await save('/data/deal_decisions',{...decision.value,deal_id:id,references:Object.entries(selected.value).map(([deal_id,reason])=>({deal_id,reason}))});await refresh();decision.value.id=crypto.randomUUID();store.notice='已保存判斷及當時依據，尚未寄出任何回覆。'})}
 async function saveOutcome(){await run(async()=>{await save('/data/deal_outcomes'+(previousOutcome.value?'/'+previousOutcome.value.id:''),{...outcome.value,actual_hours:outcome.value.actual_hours===''?null:outcome.value.actual_hours,deal_id:id},previousOutcome.value?'PUT':'POST');await refresh();store.notice='合作結果與回顧已保存。'})}
 async function remove(){if(!confirm('確定刪除此案件與相關紀錄？請先刪除所有照片。'))return;await run(async()=>{await api('/data/deals/'+id,{method:'DELETE'});await refresh();router.push('/dashboard')})}
@@ -48,10 +66,10 @@ const comparisonKeys=[['content_format','內容形式'],['quantity','交付數�
 <nav v-if="id" class="tabs" aria-label="案件分頁"><button v-for="[v,l] in [['details','合作條件'],['compare','過往合作對照'],['decision','判斷與結果'],['history','修改歷程']]" :class="{active:tab===v}" @click="tab=v">{{l}}</button></nav>
 <template v-if="tab==='details'"><section class="panel"><div class="section-heading"><h2>邀約與合作條件</h2><button class="link" @click="showBrand=!showBrand">＋ 在這裡新增品牌</button></div>
 <form v-if="showBrand" class="review-toolbar" @submit.prevent="saveBrand"><label>品牌名稱<input v-model="brandName" required maxlength="200"></label><button class="button secondary" :disabled="store.loading">建立品牌</button><button type="button" class="link" @click="showBrand=false">取消</button></form>
-<form @submit.prevent="submit"><Fields :fields="basics" :model="model"/><button type="button" class="link" @click="openBase">設定這類內容的個人基準價</button><details class="review-section"><summary>時間、授權與其他條件</summary><Fields :fields="more" :model="model"/></details>
+<p v-if="!store.data.sponsors.length" class="review-help">你還沒有品牌資料，請先在這裡建立第一個品牌，再儲存邀約。</p><form @submit.prevent="submit" novalidate><Fields :fields="basics" :model="model"/><button type="button" class="link" @click="openBase">設定這類內容的個人基準價</button><details class="review-section"><summary>時間、授權與其他條件</summary><Fields :fields="more" :model="model"/></details>
 <h3>條件確認</h3><p class="review-help">先展開上方條件並補充；只有實際確認過的項目才選「已確認」。</p><div class="review-risk" v-for="[key,label] in reviewConditions" :key="key"><label :for="'condition-'+key">{{label}}</label><select :id="'condition-'+key" v-model="model.condition_checks[key]"><option :value="undefined">待確認</option><option value="unknown">待確認</option><option value="confirmed">已確認</option></select></div>
 <h3>風險檢查</h3><p class="review-help">舊的風險紀錄保留。未確認的項目不視為安全，也不會給出接受建議。</p><div class="review-risk" v-for="r in risks.filter(x=>x.enabled)" :key="r.key"><label :for="'risk-'+r.key">{{r.label}} <small v-if="model.risk_flags?.includes(r.key)">（先前有風險紀錄）</small></label><select :id="'risk-'+r.key" v-model="model.risk_checks[r.key]"><option :value="undefined">待確認</option><option value="unknown">待確認</option><option value="clear">已確認無此問題</option><option value="issue">有此問題（−{{r.deduction}}）</option></select></div>
-<div class="form-actions"><button class="button" :disabled="store.loading">儲存並重新評分</button><RouterLink class="link" to="/settings/preferences">調整風險項目</RouterLink></div></form></section><Photos v-if="id" :deal-id="id"/></template>
+<p v-if="formError" class="alert error" role="alert">{{formError}}</p><div class="form-actions"><button class="button" :disabled="store.loading">儲存並重新評分</button><RouterLink class="link" to="/settings/preferences">調整風險項目</RouterLink></div></form></section><Photos v-if="id" :deal-id="id"/></template>
 <section v-if="id&&tab==='compare'" class="panel"><h2>過往合作對照</h2><p>依同品牌、品類與內容形式排列。勾選要引用的案件，保存判斷時一起留下比較理由。不同範圍或幣別不直接換算。</p><div class="review-toolbar"><input v-model="search" aria-label="搜尋參考案件" placeholder="搜尋品牌或內容"><label class="check-label"><input type="checkbox" v-model="showAll">查看全部已完成／婉拒案件</label></div>
 <p class="review-help">本次：{{amount(existing)}} · {{existing.content_format||'內容形式待確認'}} · 期待：{{existing.expected_benefit||'未填寫'}}</p>
 <div class="comparison-list"><article v-for="d in candidates" :key="d.id"><h3>{{brand(d)}} · {{d.product_name||'未命名合作'}}</h3><p>{{d.matchReasons.join(' / ')||'手動參考'}} · {{statusLabels[d.status]}} · {{d.collab_date||'日期未填'}}</p><label class="check-label"><input type="checkbox" :checked="Object.hasOwn(selected,d.id)" @change="toggle(d,$event.target.checked)">引用這筆合作</label><label v-if="Object.hasOwn(selected,d.id)">比較理由<input v-model="selected[d.id]" maxlength="1000" required></label><dl><dt>報酬</dt><dd>{{amount(d)}}<br><small>本次：{{amount(existing)}}</small></dd><template v-for="[key,label] in comparisonKeys" :key="key"><dt>{{label}}</dt><dd>{{value(d,key)}}<small v-if="String(value(d,key))!==String(value(existing,key))" style="display:block">本次：{{value(existing,key)}}</small></dd></template><dt>當時判斷</dt><dd>{{lastDecision(d)?.reasoning||d.decline_reason||'未記錄'}}</dd><dt>期待效益</dt><dd>{{d.expected_benefit||'未記錄'}}</dd><dt>實際工時</dt><dd>{{result(d)?.actual_hours??'未記錄'}}</dd><dt>發布結果</dt><dd>{{result(d)?.publish_result||'未記錄'}}</dd><dt>效益回顧</dt><dd>{{benefitLabels[result(d)?.benefit_status]||'未回顧'}} · {{result(d)?.reflection||''}}</dd><dt>下次調整</dt><dd>{{result(d)?.next_adjustment||'未記錄'}}</dd></dl><p v-for="(m,i) in result(d)?.performance_metrics||[]" :key="i">{{m.name}}：{{m.value}} {{m.unit}} · {{m.scope==='account'?'帳號平均':'單篇'}}<br><small>{{m.period_start}}–{{m.period_end}} · {{m.source}}</small></p><RouterLink class="link" :to="'/offers/'+d.id">開啟原案件</RouterLink></article></div><p v-if="!candidates.length">尚無符合的舊案。可查看全部案件或手動補入過去合作，沒有資料不會生成假參考。</p><button class="button" @click="tab='decision'">前往保存判斷（已選 {{Object.keys(selected).length}} 筆）</button></section>

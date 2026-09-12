@@ -16,8 +16,11 @@ beforeAll(()=>vi.stubGlobal('fetch',async(input,options)=>{
   const params=new URL(url).searchParams
   if(options?.method==='POST'){const record=JSON.parse(options.body);expect(record.owner_id).toBe(id);return new Response(JSON.stringify({...record,id:'30000000-0000-4000-8000-000000000001'}),{headers:{'content-type':'application/json'}})}
   expect(params.get('owner_id')).toBe('eq.'+id)
-  if(!options?.method || options.method==='GET')return new Response('[]',{headers:{'content-type':'application/json'}})
+  if(!options?.method || options.method==='GET')return new Response(JSON.stringify(params.get('id')==='eq.30000000-0000-4000-8000-000000000001'?[{id:'30000000-0000-4000-8000-000000000001',owner_id:id}]:[]),{headers:{'content-type':'application/json'}})
   if(options?.method==='PATCH')return new Response(JSON.stringify({code:'PGRST116',message:'No owned row'}),{status:406,headers:{'content-type':'application/json'}})
+ }
+ if(url.startsWith(env.SUPABASE_URL+'/rest/v1/deals')&&options?.method==='POST'){
+  const record=JSON.parse(options.body);expect(record.owner_id).toBe(id);return new Response(JSON.stringify({...record,id:'40000000-0000-4000-8000-000000000001'}),{headers:{'content-type':'application/json'}})
  }
  const table=new URL(url).pathname.split('/').at(-1)
  if(['system_score_weights','system_score_rules'].includes(table))return new Response('{}',{headers:{'content-type':'application/json'}})
@@ -47,3 +50,9 @@ it('binds member writes to the authenticated identity and rejects updates to uno
 })
 
 it('loads workspace state when decision references use a composite primary key',async()=>{const r=await request(token,'/state');expect(r.status).toBe(200);expect((await r.json()).decision_references).toEqual([])})
+
+it('creates an offer only for an owned sponsor and never accepts a forged owner',async()=>{
+ const submit=sponsor_id=>worker.fetch(new Request('https://counter.test/api/data/deals',{method:'POST',headers:{cookie:'counter_access='+token,Origin:'https://counter.test','Content-Type':'application/json'},body:JSON.stringify({sponsor_id,status:'negotiating',product_name:'New offer',owner_id:'90000000-0000-4000-8000-000000000001',condition_checks:{},risk_checks:{}})}),env,{})
+ const r=await submit('30000000-0000-4000-8000-000000000001');expect(r.status).toBe(200);expect((await r.json()).owner_id).toBe(id)
+ const denied=await submit('90000000-0000-4000-8000-000000000001');expect(denied.status).toBe(403);expect((await denied.json()).error).toContain('自己的合作廠商')
+})

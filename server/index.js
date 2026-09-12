@@ -81,6 +81,10 @@ async function api(req,env,headers,ctx) {
     if(id) z.uuid().parse(id)
     if(method==='POST' || method==='PUT') {
       const raw=await body(req), parsed=resources[table].parse(raw)
+      if(table==='deals') {
+        const sponsor=check(await db.user.from('sponsors').select('id').eq('id',parsed.sponsor_id).maybeSingle())
+        if(!sponsor)throw new HttpError(403,'請先建立或選擇自己的合作廠商。')
+      }
       if(method==='PUT' && !id) throw new HttpError(400,'缺少資料 ID。')
       const result=method==='PUT'?db.user.from(table).update(parsed).eq('id',id).eq('owner_id',profile.id):db.user.from(table).insert({...parsed,owner_id:profile.id})
       return check(await result.select().single())
