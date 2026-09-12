@@ -21,6 +21,18 @@ function dateFrom(sentence,year){
  if(day>31||day<1||m[3]&&(+m[3]>31||+m[3]<day))return null
  return {label:`${m[1]} ${m[2]}${m[3]?'–'+m[3]:''}${y?', '+y:''}`,iso}
 }
+// Existing content referenced for reuse is not another production obligation.
+function isUsageReference(text,match){
+ const index=match.index,prior=text.slice(0,index),start=Math.max(prior.lastIndexOf('.'),prior.lastIndexOf('!'),prior.lastIndexOf('?'),prior.lastIndexOf(';'))+1
+ const prefix=text.slice(start,index)
+ const usage=[...prefix.matchAll(/\b(?:repost|reuse|repurpose|license|feature|share|use)\b/gi)].at(-1)?.index??-1
+ const production=[...prefix.matchAll(/\b(?:create|produce|deliver|film|request|requesting|deliverables)\b/gi)].at(-1)?.index??-1
+ const suffix=text.slice(index+match[0].length).split(/[.!?;]/)[0]
+ if(usage>production&&(/\b(?:repost|reuse|repurpose|license)\b/i.test(prefix.slice(usage))||/website|owned.{0,30}channels|our channels|paid advertising|paid social|digital marketing|usage rights/i.test(prefix+match[0]+suffix)))return true
+ // “short” is an adjective here, whereas “YouTube Short” is a content format.
+ if(/^shorts?$/i.test(match[2])&&/^\s+(?:clip|snippet|segment)\b/i.test(suffix))return true
+ return production<0&&/^\s+(?:from|of)\s+(?:your|the|existing)\b.*\b(?:website|channels?|advertising|marketing)\b/i.test(suffix)
+}
 export function parseEnglishInvitation(raw){
  const text=flat(raw),sentences=text.split(/(?<=[.!?])\s+(?=[A-Z])/),values={},rows=[]
  const add=(label,value,status='explicit')=>{if(value)rows.push({label,value,status})}
@@ -36,7 +48,7 @@ export function parseEnglishInvitation(raw){
  if(possiblePlatforms.length){for(const p of platforms)add(p.name,p.status==='partial'?p.evidence:'Confirmed',p.status);values.other_requirements='Possible platforms: '+possiblePlatforms.map(p=>p.evidence).join(' / ')}
  else if(platforms.length)add('平台',values.platform)
  const numbers={one:1,two:2,three:3,four:4,five:5,a:1,an:1}
- const items=[...text.matchAll(/\b(\d+|one|two|three|four|five|a|an)\s+((?:(?:TikTok|Instagram|YouTube|Facebook|Threads)\s*)?(?:short-form videos?|Story frames?|Stories|Story|Reels?|posts?|videos?|Shorts?)(?!-)|TikTok)\b(?:\s*\(([^)]*(?:seconds|秒)[^)]*)\))?(?:\s+on\s+(Instagram|TikTok|YouTube|Facebook|Threads))?/gi)].map(m=>({quantity:numbers[m[1].toLowerCase()]??Number(m[1]),format:/^TikTok$/i.test(m[2])?'TikTok video':m[4]?`${m[4]} ${m[2]}`:m[2],length:m[3]})).filter(m=>m.quantity<=100000)
+ const items=[...text.matchAll(/\b(\d+|one|two|three|four|five|a|an)\s+((?:(?:TikTok|Instagram|YouTube|Facebook|Threads)\s*)?(?:short-form videos?|Story frames?|Stories|Story|Reels?|posts?|videos?|Shorts?)(?!-)|TikTok)\b(?:\s*\(([^)]*(?:seconds|秒)[^)]*)\))?(?:\s+on\s+(Instagram|TikTok|YouTube|Facebook|Threads))?/gi)].filter(m=>!isUsageReference(text,m)).map(m=>({quantity:numbers[m[1].toLowerCase()]??Number(m[1]),format:/^TikTok$/i.test(m[2])?'TikTok video':m[4]?`${m[4]} ${m[2]}`:m[2],length:m[3]})).filter(m=>m.quantity<=100000)
  if(items.length){values.quantity=items.reduce((sum,m)=>sum+m.quantity,0);values.content_format=items.map(m=>`${m.quantity} ${m.format}${m.length?' ('+m.length+')':''}`).join(' + ');add('交付內容',values.content_format.replaceAll(' + ','\n'))}
  if(!items.length){const format=text.match(/(?:some\s+)?short-form content/i)?.[0];if(format){values.content_format=format;add('內容形式',format+'；exact format not finalized','partial')}}
  const feeSentence=sentences.find(s=>/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i.test(s))?.split(/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i).slice(1).join(' ')

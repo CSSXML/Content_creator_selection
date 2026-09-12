@@ -215,3 +215,33 @@ describe('Bloom confidence and partial clauses',()=>{
   const r=extractInvitation(bloom.replaceAll('Bloom','Petal'),caseFields);expect(r.brand).toBe('Petal');expect(r.values.platform).toBe('Instagram');expect(r.rows.find(r=>r.label==='內容授權').state).toBe('PARTIALLY_SPECIFIED')
  })
 })
+// The supplied Solara usage phrase is a reuse request, not a fourth production item.
+const solara=readFileSync(new URL('./fixtures/solara-invitation.txt',import.meta.url),'utf8')
+describe('Solara reuse versus creator deliverables',()=>{
+ it('counts four delivered pieces and retains partial website usage',()=>{
+  const r=extractInvitation(solara,caseFields),m=r.values
+  expect(m.quantity).toBe(4)
+  expect(m.content_format).toBe('1 TikTok video + 1 Instagram Reel + 2 Instagram Story frames')
+  expect(r.rows.find(r=>r.label==='Website usage')).toMatchObject({state:'PARTIALLY_SPECIFIED',status:'partial'})
+  expect(r.rows.find(r=>r.label==='Website usage').value).toContain('a short clip from your Reel')
+  expect(m.license_duration).toContain('Website: during the campaign')
+  expect(uncertainTerms(m).find(u=>u.key==='counter_website')).toBeDefined()
+ })
+ it.each(['We may repost one Instagram Reel on our channels.','We may use a YouTube Short in paid advertising.','We may feature a Reel on our website.'])('does not count content referenced for reuse: %s',usage=>{
+  const m=parseEnglishInvitation('Please create 1 TikTok video. '+usage).values
+  expect(m.quantity).toBe(1);expect(m.content_format).toBe('1 TikTok video')
+ })
+ it('keeps a genuine YouTube Short and new website production',()=>{
+  const m=parseEnglishInvitation('Please create one YouTube Short and produce one video for our website.').values
+  expect(m.quantity).toBe(2);expect(m.content_format).toBe('1 YouTube Short + 1 video')
+ })
+ it('separates production and reuse within one sentence',()=>{
+  const m=parseEnglishInvitation('Please create one Instagram Reel and we may repost one Instagram Reel on our website.').values
+  expect(m.quantity).toBe(1)
+ })
+ it('does not interpret the adjective short as an extra deliverable without a reuse verb',()=>{
+  expect(parseEnglishInvitation('A short clip from your Reel on the Solara website.').values.quantity).toBeUndefined()
+ })
+})
+
+it('retains a request to share a new post rather than reuse existing content',()=>{expect(parseEnglishInvitation('Please share one Instagram Reel on Instagram.').values.quantity).toBe(1)})
