@@ -989,6 +989,8 @@ create table if not exists public.member_requests (
  created_at timestamptz not null default now()
 );
 alter table public.member_requests enable row level security;
+alter table public.member_requests alter column created_by drop not null;
+alter table public.member_requests add column if not exists created_by_environment text;
 revoke all on public.member_requests from public,anon,authenticated;
 grant all on public.member_requests to service_role;
 create or replace function public.find_auth_user(p_email text) returns uuid

@@ -98,6 +98,7 @@ async function api(req,env,headers,ctx) {
   }
   if(path.startsWith('/admin/')) {
     adminOnly(profile)
+    if(path==='/admin/score-weights' && method==='GET') return {system_weights:check(await db.admin.from('system_score_weights').select('*').eq('id',1).single()),system_rules:check(await db.admin.from('system_score_rules').select('*').eq('id',1).single())}
     if(path==='/admin/members' && method==='GET') {
       const [profiles,accounts,jobs,requests]=await Promise.all(['profiles','login_accounts','email_jobs','member_requests'].map(async t=>{
         if(t==='login_accounts') return check(await db.admin.from(t).select('owner_id,username'))

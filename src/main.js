@@ -28,7 +28,7 @@ router.beforeEach(async to=>{
  if(!store.profile) { try { await loadProfile() } catch(e) { store.error=e.message;return '/login' } }
  if(store.profile.env_admin && !to.path.startsWith('/admin/'))return '/admin/database'
  if(to.path.startsWith('/admin') && store.profile.role!=='admin') return '/dashboard'
- if(to.path==='/admin/database' || to.path==='/unavailable') return
+ if(to.path.startsWith('/admin/') || to.path==='/unavailable') return
  if(!store.data) {
   try {await refresh()}
   catch(e) {store.error=e.message;return store.profile.role==='admin'?'/admin/database':'/unavailable'}

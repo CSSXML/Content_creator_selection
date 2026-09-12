@@ -24,6 +24,7 @@ await page.route('**/api/**',async route=>{
  else if(path==='/api/state'){if(stateFailure)return route.fulfill({status:503,json:{error:'缺少 runtime 欄位'}});data=state()}
  else if(path==='/api/me/avatar' || path.includes('/photos'))data=[]
  else if(path==='/api/admin/members')data={members:[fixture.profile],jobs:[],requests:[]}
+ else if(path==='/api/admin/score-weights' && method==='GET')data={system_weights:fixture.system_weights,system_rules:fixture.system_rules}
  else if(path.startsWith('/api/data/')) {
   const [, , , table,id]=path.split('/')
   if(method==='POST'||method==='PUT'){const record={...route.request().postDataJSON(),id:id||crypto.randomUUID(),owner_id:owner,created_at:new Date().toISOString()};if(id){const at=fixture[table].findIndex(x=>x.id===id);fixture[table][at]=record}else fixture[table].push(record);data=record}

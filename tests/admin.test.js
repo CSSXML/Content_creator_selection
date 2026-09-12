@@ -6,6 +6,11 @@ import worker from '../server/index.js'
 const env={brevo_API_Key:'fixture',brevo_Sender:'sender@example.test'}
 const request=(path,body,method='PUT')=>worker.fetch(new Request('https://counter.test/api'+path,{method,headers:{Origin:'https://counter.test','Content-Type':'application/json'},body:JSON.stringify(body)}),env,{})
 beforeEach(()=>{mock.tables=[];mock.writes=[]})
+it('loads system settings independently of member workspace state',async()=>{
+ const r=await worker.fetch(new Request('https://counter.test/api/admin/score-weights'),env,{})
+ expect(r.status).toBe(200);expect(mock.tables).toEqual(['system_score_weights','system_score_rules'])
+ expect(await r.json()).toEqual({system_weights:{id:1},system_rules:{id:1}})
+})
 it('lets environment administrators save weights without a matching member account',async()=>{
  const weights={value_weight:30,fit_weight:20,stage_weight:20,risk_weight:20,history_weight:10}
  const r=await request('/admin/score-weights',weights);expect(r.status).toBe(200)
