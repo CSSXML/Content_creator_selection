@@ -43,3 +43,43 @@ describe('natural-language invitation regressions',()=>{
  })
  it('does not turn after-approval payment into a known deadline',()=>{const m=parseEnglishInvitation('Payment will be processed after approval.').values;expect(m.payment_terms).toContain('after approval');expect(uncertainTerms(m).some(u=>u.key==='counter_payment')).toBe(true)})
 })
+// Composite fixture uses the user's verbatim Mellow clauses and supplied remaining deal terms.
+const mellow=readFileSync(new URL('./fixtures/mellow-invitation.txt',import.meta.url),'utf8')
+describe('Mellow Coffee revisions, timing and relative exclusivity',()=>{
+ it('extracts all stated terms with only paid usage conditions unresolved',()=>{
+  const r=extractInvitation(mellow,caseFields),m=r.values
+  expect(m.platform).toContain('Instagram');expect(m.platform).toContain('TikTok')
+  expect(m.proposed_amount).toBe(900);expect(m.proposed_currency).toBe('USD')
+  expect(m.payment_terms).toContain('within 30 days of final content approval')
+  expect(m.license_duration).toContain('Organic: 90 days');expect(m.revision_limit).toBe(2)
+  expect(r.rows.find(row=>row.label==='發布日期').value).toBe('October 20–25, 2026')
+  expect(m.publish_date).toBeUndefined() // A range must not be silently collapsed into one date.
+  expect(m.other_requirements).toContain('October 20–25, 2026');expect(m.delivery_date).toBe('2026-10-14')
+  expect(r.rows.find(row=>row.label==='Draft deadline').value).toBe('October 14, 2026')
+  expect(m.competitor_restriction).toContain('competing ready-to-drink coffee brands')
+  expect(m.competitor_restriction).toContain('14 days after your final Mellow Coffee post goes live')
+  expect(r.rows.find(row=>row.label==='競品限制').status).toBe('explicit')
+  expect(r.rows.find(row=>row.label==='Paid advertising').status).toBe('partial')
+  expect(r.uncertainties).toHaveLength(1);expect(r.uncertainties[0]).toMatchObject({key:'counter_paid_usage',title:'Paid advertising 授權條件未定'})
+  expect(r.uncertainties[0].description).toContain('使用期限與額外授權費用')
+  expect(missingFields(m,termGroups[0])).toEqual([]);expect(missingFields(m,termGroups[2])).toEqual(['license_duration'])
+ })
+ it('retains one uncertainty across save/reload and clears it only when both paid conditions are resolved',()=>{
+  const saved=JSON.parse(JSON.stringify(resources.deals.parse({...extractInvitation(mellow,caseFields).values,status:'negotiating',sponsor_id:'10000000-0000-4000-8000-000000000001'})))
+  expect(uncertainTerms(saved)).toHaveLength(1);expect(evaluateOffer(saved).priorities).toHaveLength(1)
+  saved.license_duration='Organic: 90 days\nPaid: 30 days\nPaid fee: 未定'
+  expect(uncertainTerms(saved)).toHaveLength(1);expect(uncertainTerms(saved)[0].description).toContain('額外授權費用')
+  saved.license_duration='Organic: 90 days\nPaid: 30 days\nPaid fee: USD 150'
+  expect(uncertainTerms(saved)).toEqual([])
+ })
+ it.each(['up to two rounds of reasonable revisions','up to 2 rounds of reasonable edits','maximum of two revision rounds'])('recognizes an explicit revision cap: %s',clause=>{
+  expect(parseEnglishInvitation(`Our team may request ${clause} before final approval.`).values.revision_limit).toBe(2)
+ })
+ it('does not infer a revision cap from reasonable edits alone',()=>{
+  expect(parseEnglishInvitation('Our team may request reasonable edits.').values.revision_limit).toBeUndefined()
+ })
+ it('does not invent a draft year when no dated posting context exists',()=>{
+  const m=parseEnglishInvitation('We’d like to receive first drafts by October 14.').values
+  expect(m.delivery_date).toBeUndefined();expect(m.other_requirements).toContain('October 14')
+ })
+})

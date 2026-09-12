@@ -47,7 +47,7 @@ export function missingFields(model,group){
 export function uncertainTerms(model){
  const scoped=scopedTerms(model)
  return [
-  ...(scoped.paidUnknown?[{key:"counter_paid_usage",field:"license_duration",title:"Paid advertising 授權期限未定",description:"Organic 授權已有期限，但付費廣告的使用期限仍未確定。"}]:[]),
+  ...(scoped.paidUnknown?[{key:"counter_paid_usage",field:"license_duration",title:scoped.paidFeeUnknown?"Paid advertising 授權條件未定":"Paid advertising 授權期限未定",description:scoped.paidFeeUnknown?(scoped.paidDurationUnknown?"Paid social advertising 已提出，但使用期限與額外授權費用尚未確定。":"Paid advertising 使用期限已有約定，但額外授權費用尚未確定。") :"Organic 授權已有期限，但付費廣告的使用期限仍未確定。"}]:[]),
   ...(scoped.exclusivityUnknown?[{key:"counter_exclusivity",field:"competitor_restriction",title:"競品限制期間需要確認",description:"Campaign period 尚未定義明確起訖日期，發布截止日不等同排他期間。"}]:[]),
   ...(!present(model.revision_limit)?[{key:'counter_revision',field:'revision_limit',title:'修改次數未設定',description:/request (?:reasonable )?(?:revisions|edits)|要求修改/i.test(model.offer_raw_text||'')?'品牌提到可能要求修改，但沒有說明修改次數上限。':'邀約中未找到明確的修改次數上限。'}]:[]),
   ...(unclearPayment(model)?[{key:'counter_payment',field:'payment_terms',title:'付款期限不明',description:/campaign|完成後/i.test(model.payment_terms||'')?'品牌表示 campaign 完成後付款，但沒有說明明確付款期限。':'邀約中未找到明確付款期限。'}]:[]),

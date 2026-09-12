@@ -28,8 +28,8 @@ export function parseEnglishInvitation(raw){
  const money=feeSentence?.match(/(?:(USD|TWD|EUR|GBP|CAD|AUD)\s*)?([$€£])?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(USD|TWD|EUR|GBP|CAD|AUD)?/i)
  if(money){values.proposed_amount=Number(money[3].replaceAll(',',''));const currency=money[1]||money[4]||({'€':'EUR','£':'GBP'}[money[2]]);if(currency)values.proposed_currency=currency.toUpperCase();add('報酬',`${values.proposed_currency||'幣別待確認'} ${money[2]||''}${money[3]}`,currency?'explicit':'partial')}
  const benefit=sentences.find(s=>/complimentary products|retail value|at no cost/i.test(s));if(benefit){const amount=benefit.match(/(?:approximately|retail value:?)[^$\d]*\$?([\d,]+)/i)?.[1];values.expected_benefit=amount?`免費產品（價值約 $${amount}）`:benefit;add('額外效益',values.expected_benefit)}
- const publishSentence=sentences.find(s=>/published by|go live (?:by|between)|publish(?:ing)? deadline/i.test(s))
- const publish=dateFrom(publishSentence),draftSentence=sentences.find(s=>/(?:draft|submit by)/i.test(s)&&(/no later than|due|submit|before posting/i.test(s)))
+ const publishSentence=sentences.find(s=>/published by|go live (?:by|between)|publish(?:ing)? deadline|(?:posting|publishing) window/i.test(s))
+ const publish=dateFrom(publishSentence),draftSentence=sentences.find(s=>/(?:draft|submit by)/i.test(s)&&(/no later than|due|submit|before posting|drafts? by/i.test(s)))
  const draft=dateFrom(draftSentence,publish?.label.match(/20\d{2}/)?.[0]);const relative=draftSentence?.match(/(?:at least\s+)?\d+\s+days?\s+before\s+(?:posting|publication)/i)?.[0]
  if(publish?.iso)values.publish_date=publish.iso
  if(draft?.iso)values.delivery_date=draft.iso
@@ -38,15 +38,16 @@ export function parseEnglishInvitation(raw){
  const organic=sentences.find(s=>/repost|organic/i.test(s)),paid=sentences.find(s=>/paid social|paid advertising|digital marketing/i.test(s))
  // Keep scopes separate in persisted text; a duration on organic never covers paid use.
  const organicDuration=organic&&durationIn(organic.split(/(?:and|but)\s+(?:use|paid|we would)/i)[0]),paidIndex=sentences.indexOf(paid),paidFollow=sentences[paidIndex+1]
- const paidText=paid?(paid+(paidFollow&&/paid usage|usage period/i.test(paidFollow)?' '+paidFollow:'')):null
+ const paidText=paid?(paid+(paidFollow&&/paid usage|usage period|usage duration|additional.*fee|duration.*fee/i.test(paidFollow)?' '+paidFollow:'')):null
  const paidDuration=paidText&&durationIn(paid===organic?paidText.slice(paidText.search(/paid social|paid advertising|digital marketing/i)):paidText)
- if(organic||paid){values.license_media=[...(organic?['Organic reposting']:[]),...(paid?['Paid / digital marketing']:[])];values.license_duration=[...(organicDuration?['Organic: '+organicDuration]:[]),...(paidDuration?['Paid: '+paidDuration]:[]),...(paid&&organicDuration&&!paidDuration?['Paid: 未定']:[])].join('\n')||undefined;if(paid&&/paid social|paid advertising/i.test(paid)&&!/option|would like/i.test(paid))values.ad_usage=true}
+ const paidFeePending=Boolean(paidText&&/(?:fee|pricing|cost)/i.test(paidText)&&/(?:not (?:yet )?(?:finalized|agreed|determined)|to be (?:finalized|agreed|determined|discussed)|tbd|pending|not yet been finalized)/i.test(paidText))
+ if(organic||paid){values.license_media=[...(organic?['Organic reposting']:[]),...(paid?['Paid / digital marketing']:[])];values.license_duration=[...(organicDuration?['Organic: '+organicDuration]:[]),...(paidDuration?['Paid: '+paidDuration]:[]),...(paid&&organicDuration&&!paidDuration?['Paid: 未定']:[]),...(paidFeePending?['Paid fee: 未定']:[])].join('\n')||undefined;if(paid&&/paid social|paid advertising/i.test(paid)&&!/option|would like/i.test(paid))values.ad_usage=true}
  const genericUsage=sentences.find(s=>/usage rights/i.test(s)),genericDuration=durationIn(genericUsage)
  if(!organic&&!paid&&genericUsage){values.license_media=['Usage rights'];if(genericDuration)values.license_duration=genericDuration;add('授權條件',genericUsage,genericDuration?'explicit':'partial')}
  if(organicDuration)add('Organic usage',organic)
- if(paid&&organicDuration)add('Paid advertising',paidDuration||'使用範圍已提出，期限未定',paidDuration?'explicit':'partial')
- const exclusivity=sentences.find(s=>/competing\s+(?:\w+\s+)?brands|competitor|other\s+\w+\s+brands/i.test(s));if(exclusivity){values.competitor_restriction=exclusivity;add('競品限制',exclusivity,/during the campaign period/i.test(exclusivity)?'partial':'explicit')}
- const revision=text.match(/(?:up to|maximum of|at most|no more than)\s+(\d+|one|two|three)\s+(?:rounds? of\s+)?(?:revisions?|edits?|revision rounds?)/i)||text.match(/(\d+)\s+(?:revision rounds?|rounds? of revisions?)\s+(?:maximum|max|included)/i)
+ if(paid&&organicDuration)add('Paid advertising',[paidDuration||'使用範圍已提出，期限未定',...(paidFeePending?['額外授權費用未定']:[])].join('；'),paidDuration&&!paidFeePending?'explicit':'partial')
+ const exclusivity=sentences.find(s=>/competing\s+(?:[\w-]+\s+){0,8}brands|competitor|other\s+(?:[\w-]+\s+){0,8}brands/i.test(s));if(exclusivity){values.competitor_restriction=exclusivity;add('競品限制',exclusivity,/during the campaign period/i.test(exclusivity)?'partial':'explicit')}
+ const revision=text.match(/(?:up to|maximum of|at most|no more than)\s+(\d+|one|two|three)\s+(?:rounds? of\s+)?(?:reasonable\s+)?(?:revisions?|edits?|revision rounds?)/i)||text.match(/(\d+)\s+(?:revision rounds?|rounds? of revisions?)\s+(?:maximum|max|included)/i)
  if(revision){values.revision_limit=Number(revision[1])||({one:1,two:2,three:3}[revision[1].toLowerCase()])||0;add('修改次數',String(values.revision_limit))}
  return {values,brand,rows}
 }
@@ -56,8 +57,10 @@ export function scopedTerms(model){
  const paid=/paid|digital marketing/i.test(media+' '+duration)
  const scoped=/organic\s*:|paid\s*:/i.test(duration)
  const paidLine=duration.split(/\n|;/).find(l=>/^\s*Paid\s*:/i.test(l))
- const paidUnknown=paid&&scoped&&!durationIn(paidLine)&&!/permanent|perpetual|永久/i.test(paidLine||'')
+ const paidDurationUnknown=paid&&scoped&&!durationIn(paidLine)&&!/permanent|perpetual|永久/i.test(paidLine||'')
+ const paidFeeUnknown=paid&&/^\s*Paid fee\s*:\s*(?:未定|unknown|tbd|pending)/im.test(duration)
+ const paidUnknown=paidDurationUnknown||paidFeeUnknown
  const restriction=model.competitor_restriction||''
  const exclusivityUnknown=/during the campaign period/i.test(restriction)&&!/(?:from|between)\s+.+\s+(?:to|and|through|until)\s+/i.test(restriction)
- return {paidUnknown,exclusivityUnknown}
+ return {paidUnknown,paidDurationUnknown,paidFeeUnknown,exclusivityUnknown}
 }

@@ -49,5 +49,11 @@ try{
  await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.reload();await page.getByRole('heading',{name:'NOMAD Carry-On Pro',exact:true}).waitFor();
  if(await page.locator('[data-risk=counter_payment],[data-risk=counter_usage]').count())throw Error('NOMAD risks lost scope after reload');
  const nomad=data.deals.find(d=>d.product_name==='NOMAD Carry-On Pro');if(nomad.proposed_amount!==1200||!nomad.payment_terms.includes('45 days')||!nomad.license_duration.includes('six months'))throw Error('NOMAD saved data mismatch');
+
+ await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/mellow-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 1',exact:true}).waitFor();
+ await page.locator('.offer-preview').screenshot({path:'z/mellow-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
+ if(await page.getByLabel('修改次數',{exact:true}).inputValue()!=='2'||await page.getByLabel('交付日期',{exact:true}).inputValue()!=='2026-10-14')throw Error('Mellow extracted fields missing');
+ if(await page.locator('.offer-risk-card').count()!==1)throw Error('Mellow has extra unknown risks');
+ await page.locator('[data-risk=counter_paid_usage]').getByRole('heading',{name:'Paid advertising 授權條件未定'}).waitFor();await page.locator('[data-risk=counter_paid_usage]').getByRole('button',{name:'確認未知',exact:true}).click();await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('heading',{name:'建議優先談這 1 件事'}).waitFor();
  if(errors.length)throw Error(errors.join('\n'));console.log('New-member offer workflow passed: brand creation, validation, write failure draft, post-save reload failure, no duplicate insertion, persisted update.')
 }catch(e){console.log(JSON.stringify({url:page.url(),errors,body:await page.locator('body').innerText()}));throw e}finally{await browser.close()}
