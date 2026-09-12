@@ -16,6 +16,7 @@ export async function envAdminLogin(req,env,headers){
  if(!validName || !validPassword)throw new HttpError(401,'管理者帳號或密碼不正確。')
  const token=await new SignJWT({}).setProtectedHeader({alg:'HS256'}).setIssuer('counter-env-admin').setAudience('counter-admin').setSubject(subject).setIssuedAt().setExpirationTime('1h').sign(new Uint8Array(await key(env)))
  sessionCookies(headers,req,null)
+ setCookie(headers,req,'counter_reset','',0)
  setCookie(headers,req,name,token,3600)
  return {ok:true}
 }

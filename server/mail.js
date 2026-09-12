@@ -1,3 +1,4 @@
+import { tokenHash } from './member-auth.js'
 import { check, HttpError } from './core.js'
 const escape = s => s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export function mailConfigured(env) {
@@ -12,14 +13,13 @@ export async function sendJob(db,env,req,job) {
   let link, username
   try {
     // Regenerate a fresh link on each explicit retry. Tokens are never stored in the job row.
-    const user=await db.auth.admin.getUserById(job.related_member_id)
-    if(user.error) throw new Error('user')
-    const type=job.job_type==='welcome' && !user.data.user.email_confirmed_at ? 'invite' : 'recovery'
-    const {data,error}=await db.auth.admin.generateLink({type,email:job.recipient_email})
-    if(error) throw new Error('link')
+    const member=check(await db.from('profiles').select('is_active').eq('id',job.related_member_id).single())
+    if(!member.is_active)throw Error('inactive')
+    const token=crypto.randomUUID()+crypto.randomUUID()
+    check(await db.from('member_password_tokens').upsert({member_id:job.related_member_id,token_hash:await tokenHash(token),expires_at:new Date(Date.now()+900000).toISOString()},{onConflict:'member_id'}))
     username=check(await db.from('login_accounts').select('username').eq('owner_id',job.related_member_id).maybeSingle())?.username;
     const origin=env.APP_ORIGIN || new URL(req.url).origin
-    link=`${origin}/auth/callback#token_hash=${encodeURIComponent(data.properties.hashed_token)}&type=${type}`
+    link=`${origin}/auth/callback#token_hash=${encodeURIComponent(token)}&type=${job.job_type==='welcome'?'invite':'recovery'}`
   } catch {
     check(await db.from('email_jobs').update({status:'failed',error_message:'無法產生新連結',next_retry_at:new Date(Date.now()+60000).toISOString()}).eq('id',job.id))
     return {status:'failed'}

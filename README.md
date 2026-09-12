@@ -1,3 +1,16 @@
+## 會員密碼改為 member_requests（本次更新）
+
+- 手動在 Supabase SQL Editor 執行完整 `all2.sql`，再部署程式。舊版資料庫增補按鈕不包含這次密碼與登入結構。
+- 會員密碼存在 `public.member_requests.password_hash`，使用 pgcrypto bcrypt（cost 12）；不保存明文。`password_changed_at` 記錄更新時間。密碼至少 12 個字元且 UTF-8 編碼不得超過 72 bytes。
+- 新增會員、帳號／Email 登入、修改密碼、登入續期、登出、重設信均使用本地資料表，不呼叫 Supabase Auth 帳號或密碼 API。Supabase 繼續提供 PostgreSQL、Data API 與 Storage。
+- 新增會員表單需設定初始密碼，建立不再依賴 Brevo。忘記密碼與郵件重寄仍需 Brevo。
+- 執行 SQL 會保留既有會員 UUID 與業務資料，解除新增會員對 `auth.users` 的外鍵依賴；只在尚無本地密碼時，匯入既有會員的 bcrypt 雜湊。已存在的本地密碼不會被覆蓋。沒有可匯入密碼的會員須由管理者設定密碼或申請重設信。
+- 在 Worker Secrets 設定 `SUPABASE_JWT_SECRET`：必須是此 Supabase 專案 Data API 仍接受的 HS256 JWT 簽章密鑰，不能填 publishable key、secret API key 或隨機字串。它供本站自行簽發會員 JWT，使現有 RLS 仍以會員 UUID 隔離資料；不是採用 Supabase Auth 登入。若專案已撤銷 legacy HS256 key，需先配置可接受的簽章金鑰，不能只部署而略過此設定。參考 [Supabase JWT 文件](https://supabase.com/docs/guides/auth/jwts)。
+- `member_sessions` 保存 refresh token 雜湊；`member_password_tokens` 保存一次性重設 token 雜湊。會員 API 不回傳密碼雜湊。改密碼會撤銷該會員既有 sessions 與重設連結；Data API 的附加 RLS 也檢查本地 session，舊 Auth JWT 不再可用。
+- 驗證：`npm run check`；`node tests/admin-ui.mjs`（本機 Vite + 模擬 API）；`node tests/local-auth-db.mjs` 僅適用於獨立測試 PostgreSQL 的 127.0.0.1:55441，不讀取 .env、不連正式 Supabase。
+
+以下保留先前版本說明；涉及 Supabase Auth 登入、邀請建帳或 JWKS 的內容，以本節與目前程式為準。
+
 # Counter
 
 ## 本次更新：整合 b1 與 c1

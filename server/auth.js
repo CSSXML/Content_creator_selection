@@ -1,3 +1,4 @@
+import { startMemberSession,refreshMemberSession,endMemberSession,tokenHash,memberAuthConfigured } from './member-auth.js'
 import { z } from 'zod'
 import { body, check, cookie, setCookie, sessionCookies, hmac, rate, HttpError, missingFunction } from './core.js'
 export async function authRoute(req, env, db, path, headers) {
@@ -28,37 +29,29 @@ export async function authRoute(req, env, db, path, headers) {
     } else ok=check(consumed)
     if(!ok) throw new HttpError(400,'驗證數字錯誤或已過期，請重新取得。')
     const started=Date.now()
-    const resolved=await db.admin.rpc('resolve_login_email',{p_identifier:b.identifier})
-    // Before the alias RPC exists, Email login still uses Supabase password verification.
-    const email=missingFunction(resolved.error)?(z.email().safeParse(b.identifier).success?b.identifier.toLowerCase():null):check(resolved)
-    const {data,error}=email ? await db.user.auth.signInWithPassword({email,password:b.password}) : {data:null,error:true}
-    if(error || !data?.session) { await new Promise(r=>setTimeout(r,Math.max(0,700-Date.now()))); throw new HttpError(401,'帳號、Email 或密碼不正確。') }
-    const profile=check(await db.admin.from('profiles').select('is_active').eq('id',data.user.id).single())
-    if(!profile.is_active) throw new HttpError(401,'帳號、Email 或密碼不正確。')
+    memberAuthConfigured(env)
+    const member=check(await db.admin.rpc('verify_member_password',{p_identifier:b.identifier,p_password:b.password}))
+    if(!member){await new Promise(r=>setTimeout(r,Math.max(0,700-Date.now())));throw new HttpError(401,'帳號、Email 或密碼不正確。')}
     setCookie(headers,req,'counter_admin','',0)
-    sessionCookies(headers,req,data.session); return {ok:true}
+    setCookie(headers,req,'counter_reset','',0)
+    await startMemberSession(req,env,db,headers,member); return {ok:true}
   }
   if (path === '/auth/refresh' && req.method === 'POST') {
     await rate(req,env,db.admin,'refresh',60)
-    const {data,error}=await db.user.auth.refreshSession({refresh_token:cookie(req,'counter_refresh')})
-    if(error || !data.session) { sessionCookies(headers,req,null); throw new HttpError(401,'請重新登入。') }
-    const p=check(await db.admin.from('profiles').select('is_active').eq('id',data.user.id).single())
-    if(!p.is_active) { sessionCookies(headers,req,null); throw new HttpError(401,'請重新登入。') }
-    sessionCookies(headers,req,data.session); return {ok:true}
+    try{await refreshMemberSession(req,env,db,headers)}catch(e){sessionCookies(headers,req,null);throw e}return {ok:true}
   }
   if (path === '/auth/logout' && req.method === 'POST') {
-    const token=cookie(req,'counter_access')
-    if(token) await db.admin.auth.admin.signOut(token,'local')
+    await endMemberSession(req,db)
+    setCookie(headers,req,'counter_reset','',0)
     sessionCookies(headers,req,null); return {ok:true}
   }
   if (path === '/auth/verify' && req.method === 'POST') {
     await rate(req,env,db.admin,'verify',15)
     const b=z.object({token_hash:z.string().min(20).max(200),type:z.enum(['invite','recovery'])}).parse(await body(req))
-    const {data,error}=await db.user.auth.verifyOtp(b)
-    if(error || !data.session) throw new HttpError(400,'連結已過期或已使用，請重新申請。')
-    const p=check(await db.admin.from('profiles').select('is_active').eq('id',data.user.id).single())
-    if(!p.is_active) throw new HttpError(403,'帳號無法使用。')
-    sessionCookies(headers,req,data.session); return {ok:true}
+    const row=check(await db.admin.from('member_password_tokens').select('token_hash').eq('token_hash',await tokenHash(b.token_hash)).gt('expires_at',new Date().toISOString()).maybeSingle())
+    if(!row)throw new HttpError(400,'連結已過期或已使用，請重新申請。')
+    setCookie(headers,req,'counter_reset',b.token_hash,900);return {ok:true}
   }
+
   return undefined
 }

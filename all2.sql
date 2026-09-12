@@ -1193,6 +1193,111 @@ do $$ begin
   create policy review_decision_update_guard on public.deal_decisions as restrictive for update to authenticated using (false) with check (false);
  end if;
 end $$;
+-- Local member credentials. Supabase remains the database/storage provider only.
+alter table public.member_requests add column if not exists password_hash text;
+alter table public.member_requests add column if not exists password_changed_at timestamptz;
+comment on column public.member_requests.password_hash is 'bcrypt password hash; service_role only. Never store plaintext passwords.';
+
+-- Preserve existing member IDs and relationships, without requiring Auth users for new members.
+do $$ declare c record; begin
+ for c in select conname,conrelid::regclass as tbl from pg_constraint where contype='f' and confrelid='auth.users'::regclass and conrelid in ('public.profiles'::regclass,'public.member_requests'::regclass) loop
+  execute format('alter table %s drop constraint %I',c.tbl,c.conname);
+ end loop;
+end $$;
+-- One-time import for existing accounts; subsequent runs never overwrite local passwords.
+insert into public.member_requests(id,email,username,nickname,desired_role,member_id,created_by,password_hash,password_changed_at)
+select gen_random_uuid(),lower(u.email),coalesce(a.username,'member_'||left(replace(p.id::text,'-',''),24)),coalesce(p.nickname,''),p.role,p.id,null,
+ case when u.encrypted_password like '$2%' then u.encrypted_password else null end,now()
+from public.profiles p join auth.users u on u.id=p.id left join public.login_accounts a on a.owner_id=p.id
+where u.email is not null and not exists(select 1 from public.member_requests r where r.member_id=p.id)
+on conflict do nothing;
+update public.member_requests r set password_hash=u.encrypted_password,password_changed_at=now()
+from auth.users u where r.member_id=u.id and r.password_hash is null and u.encrypted_password like '$2%';
+create unique index if not exists member_requests_member_unique on public.member_requests(member_id) where member_id is not null;
+
+create table if not exists public.member_sessions(
+ id uuid primary key,member_id uuid not null references public.profiles(id) on delete cascade,
+ refresh_hash text not null unique,expires_at timestamptz not null,created_at timestamptz not null default now()
+);
+create table if not exists public.member_password_tokens(
+ token_hash text primary key,member_id uuid not null unique references public.profiles(id) on delete cascade,
+ expires_at timestamptz not null,created_at timestamptz not null default now()
+);
+alter table public.member_sessions enable row level security;
+alter table public.member_password_tokens enable row level security;
+revoke all on public.member_sessions,public.member_password_tokens,public.member_requests from public,anon,authenticated;
+grant all on public.member_sessions,public.member_password_tokens,public.member_requests to service_role;
+
+-- pgcrypto may already live in public or extensions; resolve its actual schema.
+create extension if not exists pgcrypto;
+do $$ declare ns text; begin
+ select n.nspname into ns from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='pgcrypto';
+ execute format('create or replace function public.counter_hash_password(p text) returns text language sql set search_path='''' as $fn$ select %I.crypt(p,%I.gen_salt(''bf'',12)) $fn$',ns,ns);
+ execute format('create or replace function public.counter_check_password(p text,h text) returns boolean language sql set search_path='''' as $fn$ select %I.crypt(p,h)=h $fn$',ns);
+end $$;
+
+create or replace function public.set_member_password(p_member uuid,p_password text) returns void
+language plpgsql security definer set search_path='' as $$ begin
+ if length(p_password)<12 or octet_length(p_password)>72 then raise exception 'Invalid password length'; end if;
+ update public.member_requests set password_hash=public.counter_hash_password(p_password),password_changed_at=now() where member_id=p_member;
+ if not found then raise exception 'Member credentials missing; run all2.sql'; end if;
+ delete from public.member_sessions where member_id=p_member;
+ delete from public.member_password_tokens where member_id=p_member;
+end $$;
+
+create or replace function public.verify_member_password(p_identifier text,p_password text) returns uuid
+language plpgsql security definer set search_path='' as $$ declare r record; valid boolean; begin
+ if octet_length(p_password)>72 then return null; end if;
+ select m.member_id,m.password_hash,p.is_active into r from public.member_requests m join public.profiles p on p.id=m.member_id
+ where lower(m.username)=lower(p_identifier) or lower(m.email)=lower(p_identifier) limit 1;
+ valid=public.counter_check_password(p_password,coalesce(r.password_hash,'$2a$12$abcdefghijklmnopqrstuuO5KZUXeTgqD0T6UuWcnLiIRLuPMYD3m'));
+ if r.is_active and r.password_hash is not null and valid then return r.member_id; end if;
+ return null;
+end $$;
+
+create or replace function public.create_local_member(p_request uuid,p_username text,p_email text,p_nickname text,p_role text,p_password text,p_actor uuid,p_environment text) returns uuid
+language plpgsql security definer set search_path='' as $$ declare r public.member_requests; uid uuid; begin
+ if p_role not in ('member','admin') or length(p_password)<12 or octet_length(p_password)>72 then raise exception 'Invalid member input'; end if;
+ insert into public.member_requests(id,email,username,nickname,desired_role,created_by,created_by_environment)
+ values(p_request,p_email,p_username,p_nickname,p_role,p_actor,p_environment) on conflict(id) do nothing;
+ select * into strict r from public.member_requests where id=p_request for update;
+ if r.email<>p_email or r.username<>p_username or r.nickname<>p_nickname or r.desired_role<>p_role then raise exception 'Request mismatch'; end if;
+ if r.member_id is not null then return r.member_id; end if;
+ uid=gen_random_uuid();
+ insert into public.profiles(id,nickname,role) values(uid,p_nickname,p_role);
+ insert into public.login_accounts(owner_id,username) values(uid,p_username);
+ update public.member_requests set member_id=uid,password_hash=public.counter_hash_password(p_password),password_changed_at=now() where id=p_request;
+ return uid;
+end $$;
+
+create or replace function public.consume_member_password_token(p_hash text,p_password text) returns uuid
+language plpgsql security definer set search_path='' as $$ declare uid uuid; begin
+ select t.member_id into uid from public.member_password_tokens t join public.profiles p on p.id=t.member_id
+ where t.token_hash=p_hash and t.expires_at>now() and p.is_active for update of t;
+ if uid is null then return null; end if;
+ perform public.set_member_password(uid,p_password);
+ return uid;
+end $$;
+revoke all on function public.counter_hash_password(text),public.counter_check_password(text,text),public.set_member_password(uuid,text),public.verify_member_password(text,text),public.create_local_member(uuid,text,text,text,text,text,uuid,text),public.consume_member_password_token(text,text) from public,anon,authenticated;
+grant execute on function public.set_member_password(uuid,text),public.verify_member_password(text,text),public.create_local_member(uuid,text,text,text,text,text,uuid,text),public.consume_member_password_token(text,text) to service_role;
+
+
+-- Require an active local session even for direct PostgREST access with a signed JWT.
+create or replace function public.member_session_valid() returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.member_sessions s join public.profiles p on p.id=s.member_id
+ where s.id::text=(nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'session_id')
+ and s.member_id=auth.uid() and s.expires_at>now() and p.is_active)
+$$;
+revoke all on function public.member_session_valid() from public,anon;
+grant execute on function public.member_session_valid() to authenticated;
+do $$ declare tbl text; begin
+ foreach tbl in array array['profiles','sponsors','deals','base_price_rules','creator_context','creator_preferences','note_categories','sponsor_notes','offer_versions','deal_decisions','deal_outcomes','decision_references','deal_status_history','member_avatars','deal_photos','personal_score_weights','system_score_weights','system_score_rules'] loop
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename=tbl and policyname='counter_local_session_guard') then
+   execute format('create policy counter_local_session_guard on public.%I as restrictive for all to authenticated using (public.member_session_valid()) with check (public.member_session_valid())',tbl);
+  end if;
+ end loop;
+end $$;
 notify pgrst,'reload schema';
 
 commit;

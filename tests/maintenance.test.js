@@ -57,15 +57,15 @@ it('bootstrap rate limiting fails closed and only falls back for a missing funct
  await expect(rate(new Request('https://counter.test'),{...env,AUTH_BOOTSTRAP_LIMITER:{limit}},{rpc:async()=>({error:{code:'42501'}})},'login')).rejects.toThrow('權限')
  expect(limit).toHaveBeenCalledTimes(1)
 })
-it('can complete Email login before RPC installation, keeping CAPTCHA one-time',async()=>{
+it('fails closed when local credential migration is missing, consuming CAPTCHA once',async()=>{
  const id='30000000-0000-4000-8000-000000000001',binding='fixture-binding',code='001234'
  const row={code_hash:await hmac(env,`${id}:${code}`),expires_at:new Date(Date.now()+300000).toISOString()};let used=false
  const db={admin:{rpc:async()=>({error:{code:'PGRST202'}}),from(table){
   const q={update(){return q},eq(){return q},select(){return q},maybeSingle:async()=>{if(used)return {data:null};used=true;return {data:row}},single:async()=>({data:{is_active:true}})};return q
  }},user:{auth:{signInWithPassword:vi.fn(async()=>({data:{session:{access_token:'test',refresh_token:'test-refresh',expires_in:3600},user:profile}}))}}}
- const e={...env,AUTH_BOOTSTRAP_LIMITER:{limit:async()=>({success:true})}}
+ const e={...env,SUPABASE_JWT_SECRET:'fixture-signing-secret-at-least-32-characters',AUTH_BOOTSTRAP_LIMITER:{limit:async()=>({success:true})}}
  const req=()=>new Request('https://counter.test/api/auth/login',{method:'POST',headers:{'content-type':'application/json',cookie:`counter_challenge=${binding}`},body:JSON.stringify({identifier:'admin@example.test',password:'fixture-password',challenge_id:id,code})})
- expect(await authRoute(req(),e,db,'/auth/login',new Headers())).toEqual({ok:true})
+ await expect(authRoute(req(),e,db,'/auth/login',new Headers())).rejects.toThrow('資料庫缺少')
  await expect(authRoute(req(),e,db,'/auth/login',new Headers())).rejects.toThrow('驗證數字')
- expect(db.user.auth.signInWithPassword).toHaveBeenCalledTimes(1)
+ expect(db.user.auth.signInWithPassword).not.toHaveBeenCalled()
 })

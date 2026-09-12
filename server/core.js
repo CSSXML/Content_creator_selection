@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { authenticateMember } from './member-auth.js'
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
 export const missingFunction = error => ['PGRST202','42883'].includes(error?.code)
 export function check(result) {
@@ -16,7 +16,7 @@ export function check(result) {
   return result.data
 }
 export function clients(env, token) {
-  for (const k of ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_JWKS_URL']) if (!env[k]) throw new HttpError(503, '服務尚未設定完成。')
+  for (const k of ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY']) if (!env[k]) throw new HttpError(503, '服務尚未設定完成。')
   const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
   return {
     admin: createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, options),
@@ -31,19 +31,7 @@ export function sessionCookies(headers, req, session) {
   setCookie(headers, req, 'counter_access', session?.access_token || '', session ? session.expires_in : 0)
   setCookie(headers, req, 'counter_refresh', session?.refresh_token || '', session ? 60*60*24*30 : 0)
 }
-const jwks = new Map()
-export async function authenticate(req, env, db) {
-  const token = cookie(req, 'counter_access')
-  if (!token) throw new HttpError(401, '請先登入。')
-  try {
-    if (!jwks.has(env.SUPABASE_JWKS_URL)) jwks.set(env.SUPABASE_JWKS_URL, createRemoteJWKSet(new URL(env.SUPABASE_JWKS_URL)))
-    const { payload } = await jwtVerify(token, jwks.get(env.SUPABASE_JWKS_URL), { issuer: env.SUPABASE_URL.replace(/\/$/,'')+'/auth/v1', audience: 'authenticated' })
-    if (!payload.sub || payload.role !== 'authenticated') throw new Error('Invalid session')
-    const profile = check(await db.user.from('profiles').select('*').eq('id',payload.sub).single())
-    if (!profile?.is_active) throw new HttpError(403, '帳號已停用。')
-    return profile
-  } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(401, '登入已過期，請重新登入。') }
-}
+export const authenticate=authenticateMember
 export async function body(req, max = 100000) {
   if (!req.headers.get('content-type')?.includes('application/json')) throw new HttpError(415, '請使用 JSON 資料。')
   const reader = req.body?.getReader(); if (!reader) return {}
@@ -68,10 +56,10 @@ export async function rate(req, env, admin, action, limit = 20) {
   }
   if (!check(result)) throw new HttpError(429, '操作過於頻繁，請稍後再試。')
 }
-export async function allRows(db, table, owner) {
+export async function allRows(db, table, owner, columns = '*') {
   const out = []
   for (let from = 0; from < 50000; from += 500) {
-    let q = db.from(table).select('*').order(table === 'personal_score_weights' ? 'owner_id' : 'id').range(from,from+499)
+    let q = db.from(table).select(columns).order(table === 'personal_score_weights' ? 'owner_id' : 'id').range(from,from+499)
     if (owner) q=q.eq('owner_id',owner)
     const rows = check(await q); out.push(...rows); if (rows.length < 500) return out
   }

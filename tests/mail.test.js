@@ -7,11 +7,13 @@ function fixture(){
  const db={
   auth:{admin:{getUserById:async()=>({data:{user:{email_confirmed_at:null}}}),generateLink:async()=>({data:{properties:{hashed_token:'fixture-one-time-token'}}})}},
   from(table){let update,filters=[];const exec=()=>{
+    if(table==='profiles')return {data:{is_active:true}}
+    if(table==='member_password_tokens')return {data:null}
     if(table==='login_accounts')return {data:{username:'fixture_creator'}}
     if(filters.some(([k,v])=>row[k]!==v))return {data:null}
     if(update)Object.assign(row,update)
     return {data:{...row}}
-  };const q={update(value){update=value;return q},eq(k,v){filters.push([k,v]);return q},select(){return q},maybeSingle:async()=>exec(),then(resolve,reject){return Promise.resolve(exec()).then(resolve,reject)}};return q}
+  };const q={upsert(){return q},single:async()=>exec(),update(value){update=value;return q},eq(k,v){filters.push([k,v]);return q},select(){return q},maybeSingle:async()=>exec(),then(resolve,reject){return Promise.resolve(exec()).then(resolve,reject)}};return q}
  }
  return {db,row}
 }
