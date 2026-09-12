@@ -16,7 +16,16 @@ beforeAll(()=>vi.stubGlobal('fetch',async(input,options)=>{
   const params=new URL(url).searchParams
   if(options?.method==='POST'){const record=JSON.parse(options.body);expect(record.owner_id).toBe(id);return new Response(JSON.stringify({...record,id:'30000000-0000-4000-8000-000000000001'}),{headers:{'content-type':'application/json'}})}
   expect(params.get('owner_id')).toBe('eq.'+id)
+  if(!options?.method || options.method==='GET')return new Response('[]',{headers:{'content-type':'application/json'}})
   if(options?.method==='PATCH')return new Response(JSON.stringify({code:'PGRST116',message:'No owned row'}),{status:406,headers:{'content-type':'application/json'}})
+ }
+ const table=new URL(url).pathname.split('/').at(-1)
+ if(['system_score_weights','system_score_rules'].includes(table))return new Response('{}',{headers:{'content-type':'application/json'}})
+ if(['creator_context','creator_preferences','personal_score_weights'].includes(table))return new Response('null',{headers:{'content-type':'application/json'}})
+ if(['deals','note_categories','sponsor_notes','base_price_rules','deal_decisions','deal_outcomes','offer_versions','deal_status_history','decision_references'].includes(table)){
+  const params=new URL(url).searchParams;expect(params.get('owner_id')).toBe('eq.'+id)
+  if(table==='decision_references'&&params.get('order')?.split(',').some(c=>c.startsWith('id.')))return new Response(JSON.stringify({code:'42703',message:'column decision_references.id does not exist'}),{status:400,headers:{'content-type':'application/json'}})
+  return new Response('[]',{headers:{'content-type':'application/json'}})
  }
  throw new Error('Unexpected fixture request: '+url)
 }))
@@ -36,3 +45,5 @@ it('binds member writes to the authenticated identity and rejects updates to uno
  const denied=await worker.fetch(new Request('https://counter.test/api/data/sponsors/90000000-0000-4000-8000-000000000001',{method:'PUT',headers:{cookie:'counter_access='+token,Origin:'https://counter.test','Content-Type':'application/json'},body:JSON.stringify({name:'Forged update'})}),env,{})
  expect(denied.status).toBe(404)
 })
+
+it('loads workspace state when decision references use a composite primary key',async()=>{const r=await request(token,'/state');expect(r.status).toBe(200);expect((await r.json()).decision_references).toEqual([])})

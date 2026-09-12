@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { adminOnly, body, HttpError } from './core.js'
+import { adminOnly, body, HttpError, missingColumn } from './core.js'
 import migration from './runtime-migration.generated.js'
 
 const requiredTables = {
@@ -37,7 +37,8 @@ function failure(error) {
     ['42883','PGRST202'].includes(code)?'缺少函式，需套用增補。':
     code==='42501'?'資料表權限不足，請確認 Secret Key 與增補權限設定。':
     '服務無法讀取；請檢查專案是否暫停、金鑰與網路。'
-  return {status:'error',code,message:text}
+  const column=missingColumn(error)
+  return {status:'error',code,message:column?`${text} 欄位：${column}`:text}
 }
 
 export async function managementQuery(env, query, readOnly=true) {

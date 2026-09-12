@@ -2,10 +2,22 @@ import { createClient } from '@supabase/supabase-js'
 import { authenticateMember } from './member-auth.js'
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status } }
 export const missingFunction = error => ['PGRST202','42883'].includes(error?.code)
+export function missingColumn(error) {
+  if(!['42703','PGRST204'].includes(error?.code))return null
+  // Expose only a SQL identifier, never the provider's full payload or query values.
+  const message=error.message || ''
+  return message.match(/^column ([a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*){0,2}) does not exist\b/i)?.[1]
+    || message.match(/^column "([a-z_][a-z0-9_]*)"(?: of relation "[a-z_][a-z0-9_]*")? does not exist\b/i)?.[1]
+    || message.match(/^Could not find the '([a-z_][a-z0-9_]*)' column of '[a-z_][a-z0-9_]*' in the schema cache\b/i)?.[1]
+    || null
+}
 export function check(result) {
   if (result.error) {
     const code = result.error.code
-    if (['42P01','42703','PGRST204','PGRST205','PGRST202','42883'].includes(code)) throw new HttpError(503, `資料庫缺少資料表、欄位或函式（${code}），請管理者開啟「Supabase 狀態」執行增補。`)
+    if (['42P01','42703','PGRST204','PGRST205','PGRST202','42883'].includes(code)) {
+      const column=missingColumn(result.error)
+      throw new HttpError(503, `資料庫結構與查詢不相符（${code}）${column?`：欄位 ${column} 不存在` : ''}。請在「Supabase 狀態」檢查缺少項目；若結構正常，需修正程式查詢。`)
+    }
     if (code === '23505') throw new HttpError(409, '資料已存在，請確認是否重複。')
     if (code === '23503') throw new HttpError(409, '資料仍有關聯，請先處理相關案件、圖片或備註。')
     if (code === '42501') throw new HttpError(403, '沒有操作權限。')
@@ -59,7 +71,10 @@ export async function rate(req, env, admin, action, limit = 20) {
 export async function allRows(db, table, owner, columns = '*') {
   const out = []
   for (let from = 0; from < 50000; from += 500) {
-    let q = db.from(table).select(columns).order(table === 'personal_score_weights' ? 'owner_id' : 'id').range(from,from+499)
+    const order = table === 'decision_references' ? ['decision_id','reference_deal_id'] : [table === 'personal_score_weights' ? 'owner_id' : 'id']
+    let q = db.from(table).select(columns)
+    for(const column of order)q=q.order(column)
+    q=q.range(from,from+499)
     if (owner) q=q.eq('owner_id',owner)
     const rows = check(await q); out.push(...rows); if (rows.length < 500) return out
   }

@@ -65,7 +65,7 @@ it('fails closed when local credential migration is missing, consuming CAPTCHA o
  }},user:{auth:{signInWithPassword:vi.fn(async()=>({data:{session:{access_token:'test',refresh_token:'test-refresh',expires_in:3600},user:profile}}))}}}
  const e={...env,AUTH_BOOTSTRAP_LIMITER:{limit:async()=>({success:true})}}
  const req=()=>new Request('https://counter.test/api/auth/login',{method:'POST',headers:{'content-type':'application/json',cookie:`counter_challenge=${binding}`},body:JSON.stringify({identifier:'admin@example.test',password:'fixture-password',challenge_id:id,code})})
- await expect(authRoute(req(),e,db,'/auth/login',new Headers())).rejects.toThrow('資料庫缺少')
+ await expect(authRoute(req(),e,db,'/auth/login',new Headers())).rejects.toThrow('資料庫結構')
  await expect(authRoute(req(),e,db,'/auth/login',new Headers())).rejects.toThrow('驗證數字')
  expect(db.user.auth.signInWithPassword).not.toHaveBeenCalled()
 })
