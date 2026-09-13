@@ -1051,7 +1051,9 @@
       "從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。": "從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。",
       "從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。": "從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。",
       "創作者之間，也能互相交流": "創作者之間，也能互相交流",
-      "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。": "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。"
+      "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。": "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。",
+      "系統管理員登入 →": "系統管理員登入 →",
+      "會員登入頁標題": "會員登入"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2103,7 +2105,9 @@
       "從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。": "From adding brands and organizing offers to reviewing outcomes, Counter supports informed decisions and connects creators through private conversations with friends.",
       "從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。": "Start by adding the brand in the Sponsor Directory. Then create an offer, paste the brand’s message and work through confirmation and evaluation.",
       "創作者之間，也能互相交流": "Connect and exchange ideas with other creators",
-      "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。": "Meet other creators in Members & Friends and view their accounts, follower counts and primary platforms. Once a friend request is accepted, exchange messages about creative experiences and collaboration ideas."
+      "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。": "Meet other creators in Members & Friends and view their accounts, follower counts and primary platforms. Once a friend request is accepted, exchange messages about creative experiences and collaboration ideas.",
+      "系統管理員登入 →": "System Administrator Login →",
+      "會員登入頁標題": "Member Login"
     }
   }
 }
