@@ -1,7 +1,7 @@
 <script setup>
 import {t as _t} from '../localization.js'
 const workflow=[
- ['01','把邀約交給 Counter','貼上 Email、DM 或合作 Brief，先整理平台、交付內容、報酬與使用條件。'],
+ ['01','先建立品牌，再貼上邀約','先到「廠商通訊錄」新增品牌資料，再前往「新增邀約」選擇品牌，貼上 Email、DM 或合作 Brief，整理合作條件。'],
  ['02','把不確定的地方問清楚','檢查缺漏與風險，補充付款期限、修改次數、授權與競品限制。'],
  ['03','用自己的標準做決定','結合創作者情境、個人基準價與評分權重，比較舊案，保存接受、談判或拒絕的理由。'],
  ['04','讓合作經驗留下來','記錄實際工時、發布結果與回顧，在下一份邀約到來時有據可查。']
@@ -11,16 +11,16 @@ const features=[
  ['02 / YOUR STANDARDS','價格與取捨，由你定義','依內容形式建立不同幣別的個人基準價，調整合作偏好、底線與五個評分維度的權重。'],
  ['03 / RELATIONSHIPS','每個品牌，都有合作脈絡','廠商通訊錄集中保存聯絡資料、標籤與備註，串起同一品牌的合作案件。'],
  ['04 / REPORTS','回頭看，才知道如何往前','從合作報表查看案件狀態、成交報酬與合作結果，累積下一次報價與決策的參考。'],
- ['05 / COMMUNITY','找到同行，也留下交流','選擇其他會員，查看帳號、粉絲量與主要平台。彼此同意好友邀請後，即可互相留言。'],
+ ['05 / COMMUNITY','創作者之間，也能互相交流','在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。'],
  ['06 / WORKSPACE','把日常使用變得清楚','中英文切換、會員活躍度與分頁留言，讓工作空間更貼近你的使用習慣。']
 ]
 </script>
 <template><div class="home-page">
 <header class="home-nav"><RouterLink to="/" class="home-brand">counter<span>{{_t("創作者的品牌合作工作空間")}}</span></RouterLink><nav :aria-label="_t('首頁導覽')"><a href="#workflow">{{_t("使用流程")}}</a><a href="#features">{{_t("功能介紹")}}</a><RouterLink class="button" to="/login">{{_t("會員登入")}} ↗</RouterLink></nav></header>
-<section class="home-hero"><div class="hero-copy"><p class="eyebrow">A CLEARER WAY TO COLLABORATE</p><h1>{{_t("讓每份品牌邀約，")}}<br><span>{{_t("都有清楚的下一步。")}}</span></h1><p class="home-intro">{{_t("從邀約條件整理、風險確認到合作回顧，Counter 把分散的資訊串在一起，陪你做出有依據的合作決定。")}}</p><div class="hero-actions"><RouterLink class="button" to="/login">{{_t("進入我的工作空間")}} ↗</RouterLink><a class="text-link" href="#workflow">{{_t("看看怎麼運作")}} ↓</a></div><p class="home-note">{{_t("為自行處理品牌合作的創作者設計 · 帳號由管理員建立")}}</p></div>
+<section class="home-hero"><div class="hero-copy"><p class="eyebrow">A CLEARER WAY TO COLLABORATE</p><h1>{{_t("讓每份品牌邀約，")}}<br><span>{{_t("都有清楚的下一步。")}}</span></h1><p class="home-intro">{{_t("從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。")}}</p><div class="hero-actions"><RouterLink class="button" to="/login">{{_t("進入我的工作空間")}} ↗</RouterLink><a class="text-link" href="#workflow">{{_t("看看怎麼運作")}} ↓</a></div><p class="home-note">{{_t("為自行處理品牌合作的創作者設計 · 帳號由管理員建立")}}</p></div>
 <div class="offer-preview" :aria-label="_t('合作評估流程示意')"><div class="preview-top"><span>COUNTER / OFFER REVIEW</span><span class="sample-label">{{_t("功能示意")}}</span></div><h2>{{_t("一份邀約，從模糊到明確。")}}</h2><div class="invitation"><span class="preview-label">{{_t("品牌邀約")}}</span><p>{{_t("「想邀請你製作一支短影音，並在品牌頻道分享……」")}}</p></div><div class="preview-connector">↓ <span>{{_t("整理條件 · 保留待確認資訊")}}</span></div><div class="term-row"><span>{{_t("交付內容")}}</span><strong>{{_t("短影音 × 1")}}</strong></div><div class="term-row"><span>{{_t("修改次數")}}</span><span class="term-warning">{{_t("需補充")}}</span></div><div class="term-row"><span>{{_t("授權期限")}}</span><span class="term-warning">{{_t("待確認")}}</span></div><div class="preview-decision"><span class="preview-label">{{_t("你的下一步")}}</span><strong>{{_t("先談清楚，再做決定。")}}</strong><p>{{_t("補上修改上限與授權期限，再依個人標準重新評估。")}}</p></div><p class="preview-footnote">{{_t("示意內容，非實際案件評估。")}}</p></div></section>
 <div class="home-principle"><span>YOUR TERMS. YOUR DECISION.</span><p>{{_t("工具幫你整理，合作的最後決定，由你做主。")}}</p></div>
-<section id="workflow" class="home-section"><div class="section-intro"><p class="eyebrow">01 / THE WORKFLOW</p><h2>{{_t("從收到邀約，到累積下一次的底氣。")}}</h2><p>{{_t("每一步都有位置，未確認的資訊也不必急著填滿。")}}</p></div><ol class="workflow-grid"><li v-for="[n,title,body] in workflow" :key="n"><span class="step-number">{{n}}</span><h3>{{_t(title)}}</h3><p>{{_t(body)}}</p></li></ol></section>
+<section id="workflow" class="home-section"><div class="section-intro"><p class="eyebrow">01 / THE WORKFLOW</p><h2>{{_t("從收到邀約，到累積下一次的底氣。")}}</h2><p>{{_t("從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。")}}</p></div><ol class="workflow-grid"><li v-for="[n,title,body] in workflow" :key="n"><span class="step-number">{{n}}</span><h3>{{_t(title)}}</h3><p>{{_t(body)}}</p></li></ol></section>
 <section class="context-section"><div><p class="eyebrow">BUILT AROUND YOU</p><h2>{{_t("同一份邀約，")}}<br>{{_t("對不同創作者有不同價值。")}}</h2><p>{{_t("你的階段、受眾、時間與報價，都是判斷的一部分。Counter 將這些背景與合作條件放在一起，讓分數背後的取捨更清楚。")}}</p></div><div class="dimension-card"><span>{{_t("五個角度，看清一份合作")}}</span><ul><li v-for="label in ['品牌契合度','階段效益','工作量合理性','報酬吸引力','風險程度']" :key="label"><span>{{_t(label)}}</span><span aria-hidden="true">↗</span></li></ul><small>{{_t("評估提供參考，並保留你的確認與決策。")}}</small></div></section>
 <section id="features" class="home-section"><div class="section-intro"><p class="eyebrow">02 / YOUR WORKSPACE</p><h2>{{_t("合作以外的細節，也放在一起。")}}</h2><p>{{_t("從個人設定到品牌關係與同行交流，延續每一次使用留下的資料。")}}</p></div><div class="feature-grid"><article v-for="[n,title,body] in features" :key="n"><span class="feature-index">{{n}}</span><h3>{{_t(title)}}</h3><p>{{_t(body)}}</p></article></div></section>
 <section class="home-cta"><p class="eyebrow">READY FOR YOUR NEXT OFFER?</p><h2>{{_t("下一份邀約，從這裡開始。")}}</h2><p>{{_t("帶上品牌的訊息，也帶上你自己的合作標準。")}}</p><RouterLink class="button" to="/login">{{_t("進入我的工作空間")}} ↗</RouterLink></section>

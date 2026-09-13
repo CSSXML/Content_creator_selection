@@ -1045,7 +1045,13 @@
       "把日常使用變得清楚": "把日常使用變得清楚",
       "中英文切換、會員活躍度與分頁留言，讓工作空間更貼近你的使用習慣。": "中英文切換、會員活躍度與分頁留言，讓工作空間更貼近你的使用習慣。",
       "下一份邀約，從這裡開始。": "下一份邀約，從這裡開始。",
-      "帶上品牌的訊息，也帶上你自己的合作標準。": "帶上品牌的訊息，也帶上你自己的合作標準。"
+      "帶上品牌的訊息，也帶上你自己的合作標準。": "帶上品牌的訊息，也帶上你自己的合作標準。",
+      "先建立品牌，再貼上邀約": "先建立品牌，再貼上邀約",
+      "先到「廠商通訊錄」新增品牌資料，再前往「新增邀約」選擇品牌，貼上 Email、DM 或合作 Brief，整理合作條件。": "先到「廠商通訊錄」新增品牌資料，再前往「新增邀約」選擇品牌，貼上 Email、DM 或合作 Brief，整理合作條件。",
+      "從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。": "從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。",
+      "從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。": "從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。",
+      "創作者之間，也能互相交流": "創作者之間，也能互相交流",
+      "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。": "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2091,7 +2097,13 @@
       "把日常使用變得清楚": "Make everyday use easier",
       "中英文切換、會員活躍度與分頁留言，讓工作空間更貼近你的使用習慣。": "Switch between Chinese and English, view member activity and browse paginated conversations.",
       "下一份邀約，從這裡開始。": "Your next invitation starts here.",
-      "帶上品牌的訊息，也帶上你自己的合作標準。": "Bring the brand’s message and your own collaboration standards."
+      "帶上品牌的訊息，也帶上你自己的合作標準。": "Bring the brand’s message and your own collaboration standards.",
+      "先建立品牌，再貼上邀約": "Create the brand first, then paste the offer",
+      "先到「廠商通訊錄」新增品牌資料，再前往「新增邀約」選擇品牌，貼上 Email、DM 或合作 Brief，整理合作條件。": "First, add the brand in the Sponsor Directory. Then open New Offer, select the brand and paste its email, DM or brief to organize the collaboration terms.",
+      "從建立品牌、整理邀約到合作回顧，Counter 陪你做出有依據的決定，也讓創作者透過好友留言互相交流。": "From adding brands and organizing offers to reviewing outcomes, Counter supports informed decisions and connects creators through private conversations with friends.",
+      "從「廠商通訊錄」建立品牌開始，再新增邀約、貼上品牌訊息，逐步確認與評估。": "Start by adding the brand in the Sponsor Directory. Then create an offer, paste the brand’s message and work through confirmation and evaluation.",
+      "創作者之間，也能互相交流": "Connect and exchange ideas with other creators",
+      "在「會員與好友」認識其他創作者，查看帳號、粉絲量與主要平台。送出好友邀請並經對方同意後，就能互相留言，交流創作經驗與合作想法。": "Meet other creators in Members & Friends and view their accounts, follower counts and primary platforms. Once a friend request is accepted, exchange messages about creative experiences and collaboration ideas."
     }
   }
 }
