@@ -983,7 +983,12 @@
       "請選擇會員": "請選擇會員",
       "目前沒有其他會員。": "目前沒有其他會員。",
       "重新載入會員": "重新載入會員",
-      "載入更多會員": "載入更多會員"
+      "載入更多會員": "載入更多會員",
+      "留言分頁": "留言分頁",
+      "上一頁留言": "上一頁留言",
+      "下一頁留言": "下一頁留言",
+      "第 {0} 頁 · 每頁 20 筆": "第 {0} 頁 · 每頁 20 筆",
+      "顯示留言": "顯示留言"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -1967,7 +1972,12 @@
       "請選擇會員": "Please select a member",
       "目前沒有其他會員。": "No other members are currently available.",
       "重新載入會員": "Reload members",
-      "載入更多會員": "Load more members"
+      "載入更多會員": "Load more members",
+      "留言分頁": "Message pagination",
+      "上一頁留言": "Previous messages page",
+      "下一頁留言": "Next messages page",
+      "第 {0} 頁 · 每頁 20 筆": "Page {0} · 20 messages per page",
+      "顯示留言": "Show messages"
     }
   }
 }

@@ -87,7 +87,7 @@ begin
   select coalesce(jsonb_agg(to_jsonb(r)),'[]') into result from (
    select id::text as id,sender_id,content,created_at from public.member_messages
    where friendship_id=relation.id and (p_input->>'before' is null or id<(p_input->>'before')::bigint)
-   order by id desc limit 51
+   order by id desc limit 21
   ) r;return result;
  end if;
  raise invalid_parameter_value;
