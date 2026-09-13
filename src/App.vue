@@ -1,11 +1,12 @@
 <script setup>
 import {t as _t} from './localization.js'
-import {ref,watch} from 'vue'
+import {computed,ref,watch} from 'vue'
 import LanguageSwitch from './components/LanguageSwitch.vue'
 import {useRoute,useRouter} from 'vue-router'
 import {store,api,run} from './store.js'
 const route=useRoute(),router=useRouter()
 const menuOpen=ref(false)
+const showNewOffer=computed(()=>!store.profile?.env_admin&&!/^\/(?:sponsors(?:\/.*)?|reports\/?|settings\/(?:base-price|weights?|note-categories)\/?)$/.test(route.path))
 watch(()=>route.fullPath,()=>{menuOpen.value=false})
 const links=[['/dashboard','總覽','◫'],['/offers/new','新增邀約','＋'],['/sponsors','廠商通訊錄','◎'],['/reports','合作報表','▥'],['/community','會員與好友','♧'],['/settings/profile','個人設定','⚙']]
 async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});store.data=null;store.profile=null;router.push('/login')})}
@@ -25,7 +26,7 @@ async function logout(){await run(async()=>{await api('/auth/logout',{method:'PO
    </div>
   </aside>
   <main><div class="language-toolbar"><LanguageSwitch/></div>
-   <header v-if="!route.meta.public" class="topbar"><span>{{_t("工作空間")}} <span class="muted">{{_t("／ 品牌合作管理")}}</span></span><RouterLink v-if="!store.profile?.env_admin" class="button small" to="/offers/new">{{_t("＋ 新增邀約")}}</RouterLink></header>
+   <header v-if="!route.meta.public" class="topbar"><span>{{_t("工作空間")}} <span class="muted">{{_t("／ 品牌合作管理")}}</span></span><RouterLink v-if="showNewOffer" class="button small" to="/offers/new">{{_t("＋ 新增邀約")}}</RouterLink></header>
    <div v-if="store.error" class="alert error" role="alert">{{_t(store.error)}}<button @click="store.error=''" :aria-label="_t(&quot;關閉錯誤&quot;)">×</button></div>
    <div v-if="store.notice" class="alert success" role="status">{{_t(store.notice)}}</div>
    <RouterView :key="route.fullPath" />

@@ -973,7 +973,11 @@
       "Deadline / 時程": "Deadline / 時程",
       "中英文必須有相同的詞語鍵值。": "中英文必須有相同的詞語鍵值。",
       "詞語的參數標記必須保留：{0}": "詞語的參數標記必須保留：{0}",
-      "，草稿／發布期限 {0}": "，草稿／發布期限 {0}"
+      "，草稿／發布期限 {0}": "，草稿／發布期限 {0}",
+      "tiktok/ IG/ youtube/ facebook": "tiktok/ IG/ youtube/ facebook",
+      "vlog/ 圖文/ shorts/ 長影音": "vlog/ 圖文/ shorts/ 長影音",
+      "例如:2年3個月...": "例如:2年3個月...",
+      "多少金額": "多少金額"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -1947,7 +1951,11 @@
       "Deadline / 時程": "Deadlines / schedule",
       "中英文必須有相同的詞語鍵值。": "Chinese and English must have matching translation keys.",
       "詞語的參數標記必須保留：{0}": "Keep the parameter markers in: {0}",
-      "，草稿／發布期限 {0}": "; draft/publication deadline {0}"
+      "，草稿／發布期限 {0}": "; draft/publication deadline {0}",
+      "tiktok/ IG/ youtube/ facebook": "tiktok/ IG/ youtube/ facebook",
+      "vlog/ 圖文/ shorts/ 長影音": "vlog/ photo posts/ shorts/ long-form videos",
+      "例如:2年3個月...": "For example: 2 years and 3 months...",
+      "多少金額": "Amount to invest"
     }
   }
 }
