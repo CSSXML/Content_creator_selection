@@ -15,7 +15,7 @@ export function memberDataClient(admin,owner){
    return {
     select(columns='*'){return scope(admin.from(table).select(columns))},
     insert(value){if(!writable.has(table)||singleton.has(table))return deny();return admin.from(table).insert(own(value))},
-    update(value){if(table==='profiles')value=Object.fromEntries(Object.entries(value).filter(([k])=>['nickname','professional_tags'].includes(k)));else if(!writable.has(table))return deny();const {id,owner_id,...changes}=value;return scope(admin.from(table).update(changes))},
+    update(value){if(table==='profiles')value=Object.fromEntries(Object.entries(value).filter(([k])=>['nickname','follower_count'].includes(k)));else if(!writable.has(table))return deny();const {id,owner_id,...changes}=value;return scope(admin.from(table).update(changes))},
     delete(){if(!writable.has(table))return deny();return scope(admin.from(table).delete())},
     upsert(value){if(!singleton.has(table))return deny();return admin.from(table).upsert(own(value),{onConflict:'owner_id'})}
    }

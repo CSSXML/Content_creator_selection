@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import {ageBands} from './audience.js'
+const demographics=z.object({male:z.array(z.enum(ageBands)).max(7),female:z.array(z.enum(ageBands)).max(7)}).strict()
 const text = z.string().max(10000).nullable().optional()
 const short = z.string().max(200).nullable().optional()
 const money = z.number().finite().min(0).max(1e12).nullable().optional()
@@ -23,8 +25,8 @@ export const resources = {
   deal_outcomes: z.object({ deal_id: z.uuid(), final_conditions: z.object({ summary: text }), actual_hours: money, publish_result: text,benefit_status:z.enum(['achieved','partial','not_achieved','unknown']).optional(),reflection:text,next_adjustment:text,review_completed:z.boolean().optional(),performance_metrics:z.array(metric).max(20).optional() }),
 }
 export const settings = {
-  profile: z.object({ nickname: short, professional_tags: tags }),
-  context: z.object({ platform: short, account_handle: short, content_type: short, audience_region: short, audience_language: short,current_audience:text,target_audience:text, account_stage: z.enum(['cold_start','growth','mature']).nullable().optional(), goals: text, time_budget: short, production_cost: money }),
+  profile: z.object({ nickname: short, follower_count:z.number().int().min(0).max(1e12).nullable().optional() }),
+  context: z.object({ platform: short, content_type: short, audience_region: short, audience_language: short,current_audience:text,fan_demographics:demographics.optional(),target_audience:text, account_stage: z.enum(['cold_start','growth','mature']).nullable().optional(), goals: text, time_budget: short, production_cost: z.union([text,money]).transform(v=>v==null?v:String(v)) }),
   preferences: z.object({ preferred_category_tags: tags, blacklist_category_tags: tags, risk_check_items: z.array(riskItem).max(40) }),
   weights: weightsSchema,
   rules: z.object({ value_bands: bands, risk_check_items: z.array(riskItem).max(40) }),

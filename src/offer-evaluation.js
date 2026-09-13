@@ -32,7 +32,7 @@ export function evaluateOffer(input,context={},configured=[],choices={},options=
  const target=finiteNumber(rule?.target_price),fee=offer.compensation.amount
  const ratio=target>0&&fee!==null?fee/target:null
  const valueScore=fee===null||!offer.compensation.currency?null:ratio!==null?clamp(ratio*7):fee===0?2:6.5
- const cost=profile.currency===offer.compensation.currency?finiteNumber(profile.production_cost):null
+ const cost=typeof profile.production_cost==='number'&&profile.currency===offer.compensation.currency?finiteNumber(profile.production_cost):null
  const loss=cost!==null&&fee!==null&&fee<cost
  const high=riskReport.active.filter(r=>r.state===riskStates.high)
  const material=riskReport.active.filter(r=>r.material)
@@ -62,11 +62,20 @@ export function evaluateOffer(input,context={},configured=[],choices={},options=
   {kind:loadRatio!==null&&loadRatio>1?'attention':'positive',text:estimatedHours===null?'交付資料不足，尚無法估計工作量。':`依內容形式粗估 ${estimatedHours.toFixed(1)} 小時；每週可投入時間 ${weeklyHours??'未設定'} 小時${deadline?'，草稿／發布期限 '+deadline:''}。`},
   {kind:holds.length?'attention':'positive',text:holds.length?holds.slice(0,3).join('；'):'核心商業條件已清楚；剩餘的輕微確認事項不阻止接受建議。'}]
  const nextStep=code==='NEGOTIATE'?'先向品牌確認下列重要條件，再更新邀約重新評估。':code==='REJECT'?'說明目前不合適的原因；只有核心條件改善後再考慮。':'確認最終書面條件後，可前往保存接受決定。'
+ const benchmarkExplanation=ratio===null?'尚無同格式、同幣別的個人基準價；報酬分數採中性估值。':'報酬使用你的個人基準價比較。'
+ const explanation=`${benchmarkExplanation}工時為規則估算，不是品牌保證。`
+ // Presentation metadata keeps system phrases translatable while user goals remain raw.
+ const presentation=[
+  {source:explanation,key:'{0}工時為規則估算，不是品牌保證。',args:[{key:benchmarkExplanation}]},
+  {source:positives[1],key:'以{0}與「{1}」衡量{2}。',args:[{key:({growth:'成長期',cold_start:'冷啟動',mature:'成熟期'}[profile.account_stage]||'目前階段')},goals?(profile===demoCreatorContext?{key:goals}:goals):{key:'尚未設定目標'},{key:growthGoal?'，合作曝光有助累積品牌案例':'，需留意本次合作的實際回報'}]},
+  ...(estimatedHours===null?[]:[{source:reasons[2].text,key:'依內容形式粗估 {0} 小時；每週可投入時間 {1} 小時{2}。',args:[estimatedHours.toFixed(1),weeklyHours??{key:'未設定'},deadline?{key:'，草稿／發布期限 {0}',args:[deadline]}:'']}]),
+  ...(holds.length?[{source:reasons[3].text,parts:holds.slice(0,3).map(key=>({key})),join:'; '}]:[])
+ ]
  return {
   code,recommendation:{ACCEPT:'接受',NEGOTIATE:'談判',REJECT:'拒絕'}[code],creatorContext:{...profile},riskReport,
   dimensions:{fit,stage,compensation:valueScore,workload:loadScore,rights:rightsScore},
   metrics:[['品牌契合度',`${fit.toFixed(1)} / 10`],['階段效益',`${stage.toFixed(1)} / 10`],['工作量合理性',loadScore===null?'資料不足':`${loadScore.toFixed(1)} / 10`],['報酬吸引力',valueScore===null?'資料不足':`${valueScore.toFixed(1)} / 10`],['風險程度',high.length?'高':material.length||uncertainCore?'中等':'低']],
-  explanation:`${ratio===null?'尚無同格式、同幣別的個人基準價；報酬分數採中性估值。':'報酬使用你的個人基準價比較。'}工時為規則估算，不是品牌保證。`,
+  explanation,presentation,
   reasons,positiveFactors:positives.filter((_,i)=>i!==0||matched),holdingFactors:holds,nextStep,negotiationItems:negotiations,
   priorities:negotiations.map(n=>`${n.what}：${n.ask}`),evidence:{estimatedHours,weeklyHours,deadline,asOf,benchmark:rule?.id||null,historyUsed:false}
  }

@@ -5,6 +5,11 @@
 *.sql
 !/migrations/001_runtime.sql
 !/migrations/002_environment_admin.sql
+!/migrations/003_member_community.sql
+!/migrations/004_note_category_limit.sql
+!/migrations/005_translations.sql
+/public/mutilang.json
+!/tests/community.sql
 
 
 node_modules/

@@ -13,7 +13,8 @@ export function missingColumn(error) {
 }
 export function check(result) {
   if (result.error) {
-    const code = result.error.code
+      const code = result.error.code
+      if(code==='23514'&&result.error.message?.includes('NOTE_CATEGORY_LIMIT'))throw new HttpError(409,'每位會員最多只能新增兩項備註分類。請編輯或刪除現有分類。')
     if (['42P01','42703','PGRST204','PGRST205','PGRST202','42883'].includes(code)) {
       const column=missingColumn(result.error)
       throw new HttpError(503, `資料庫結構與查詢不相符（${code}）${column?`：欄位 ${column} 不存在` : ''}。請在「Supabase 狀態」檢查缺少項目；若結構正常，需修正程式查詢。`)

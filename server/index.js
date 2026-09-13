@@ -1,4 +1,7 @@
 import { memberDataClient } from './member-data.js'
+import {readTranslations,adminTranslations} from './translations.js'
+import { communityRoute } from './community.js'
+import {audienceText} from '../shared/audience.js'
 import { passwordSchema,tokenHash,startMemberSession,memberAuthConfigured } from './member-auth.js'
 import { maintenanceRoute } from './maintenance.js'
 import { envAdminLogin, envAdminProfile, clearEnvAdmin } from './env-admin.js'
@@ -30,6 +33,7 @@ async function api(req,env,headers,ctx) {
     if(origin!==expected) throw new HttpError(403,'請從本站操作。')
   }
   if(path==='/health' && method==='GET') return {ok:true,configured:['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY'].every(k=>!!env[k])}
+  if(path==='/translations'&&method==='GET')return readTranslations(clients(env))
   if(path==='/auth/admin-login' && method==='POST')return envAdminLogin(req,env,headers)
   if(path==='/auth/logout' && method==='POST' && cookie(req,'counter_admin')) {clearEnvAdmin(req,headers);sessionCookies(headers,req,null);return {ok:true}}
   const environmentAdmin=path.startsWith('/auth/')?null:await envAdminProfile(req,env)
@@ -63,6 +67,8 @@ async function api(req,env,headers,ctx) {
   let profile=environmentAdmin || await authenticate(req,env,db)
   if(!environmentAdmin)db.user=memberDataClient(db.admin,profile.id)
   if(path==='/me' && method==='GET') return profile
+  if(path==='/admin/translations')return adminTranslations(req,db,profile)
+  if(path.startsWith('/community/'))return communityRoute(req,env,db,profile,path)
   if(path.startsWith('/admin/database/')) return maintenanceRoute(req,env,db,profile,path)
   if(environmentAdmin && path==='/state' && method==='GET')return {profile,system_weights:check(await db.admin.from('system_score_weights').select('*').eq('id',1).single()),system_rules:check(await db.admin.from('system_score_rules').select('*').eq('id',1).single())}
   if(path==='/state' && method==='GET') return state(db,profile)
@@ -81,6 +87,10 @@ async function api(req,env,headers,ctx) {
     if(id) z.uuid().parse(id)
     if(method==='POST' || method==='PUT') {
       const raw=await body(req), parsed=resources[table].parse(raw)
+      if(table==='note_categories'&&method==='POST'){
+        const existing=check(await db.user.from(table).select('id').eq('owner_id',profile.id).limit(2))
+        if(existing.length>=2)throw new HttpError(409,'每位會員最多只能新增兩項備註分類。請編輯或刪除現有分類。')
+      }
       if(table==='deals') {
         const sponsor=check(await db.user.from('sponsors').select('id').eq('id',parsed.sponsor_id).maybeSingle())
         if(!sponsor)throw new HttpError(403,'請先建立或選擇自己的合作廠商。')
@@ -101,6 +111,7 @@ async function api(req,env,headers,ctx) {
     if(method==='DELETE' && key==='weights') { check(await db.user.from(table).delete().eq('owner_id',profile.id));return {ok:true} }
     if(method==='PUT') {
       const parsed=settings[key].parse(await body(req))
+      if(key==='context'&&parsed.fan_demographics)parsed.current_audience=audienceText(parsed.fan_demographics)
       check(await (key==='profile'?db.user.from(table).update(parsed).eq('id',profile.id):db.user.from(table).upsert({...parsed,owner_id:profile.id},{onConflict:'owner_id'})))
       return {ok:true}
     }

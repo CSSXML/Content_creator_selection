@@ -11,5 +11,12 @@ catch (error) {
 // Include the idempotent baseline so both fresh and previously initialized databases can upgrade.
 const upgrade = (await readFile(new URL('../migrations/002_environment_admin.sql', import.meta.url), 'utf8')).replace(/\r\n/g, '\n').replace(/^begin;\n/, '')
 sql = sql.replace(/commit;\s*$/, '') + '\n' + upgrade
+const community=(await readFile(new URL('../migrations/003_member_community.sql',import.meta.url),'utf8')).replace(/\r\n/g,'\n')
+sql=sql.replace(/commit;\s*$/,'')+'\n'+community.replace(/^begin;\r?\n/,'')
+const categoryLimit=(await readFile(new URL('../migrations/004_note_category_limit.sql',import.meta.url),'utf8')).replace(/\r\n/g,'\n')
+sql=sql.replace(/commit;\s*$/,'')+'\n'+categoryLimit.replace(/^begin;\n/,'')
+const translations=(await readFile(new URL('../migrations/005_translations.sql',import.meta.url),'utf8')).replace(/\r\n/g,'\n')
+sql=sql.replace(/commit;\s*$/,'')+'\n'+translations.replace(/^begin;\n/,'')
+await writeFile(new URL('../public/mutilang.json',import.meta.url),await readFile(new URL('../mutilang.json',import.meta.url),'utf8'))
 const checksum = createHash('sha256').update(sql).digest('hex')
-await writeFile(new URL('../server/runtime-migration.generated.js', import.meta.url), '// Generated from migrations; do not edit.\nexport default '+JSON.stringify({id:'002_environment_admin',checksum,sql})+'\n')
+await writeFile(new URL('../server/runtime-migration.generated.js', import.meta.url), '// Generated from migrations; do not edit.\nexport default '+JSON.stringify({id:'005_translations',checksum,sql})+'\n')
