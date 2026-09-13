@@ -1372,7 +1372,7 @@ begin
    from public.profiles p join public.login_accounts a on a.owner_id=p.id
    left join public.creator_context c on c.owner_id=p.id
    left join public.member_friendships f on least(f.requester_id,f.recipient_id)=least(p_owner,p.id) and greatest(f.requester_id,f.recipient_id)=greatest(p_owner,p.id)
-   where p.is_active and p.id<>p_owner and (strpos(lower(a.username),lower(query_text))>0 or strpos(lower(coalesce(p.nickname,'')),lower(query_text))>0)
+   where p.is_active and p.role='member' and p.id<>p_owner and (strpos(lower(a.username),lower(query_text))>0 or strpos(lower(coalesce(p.nickname,'')),lower(query_text))>0)
    order by a.username,p.id limit 100 offset offset_value
   ) r; return result;
  elsif p_action='list' then

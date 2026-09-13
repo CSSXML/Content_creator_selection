@@ -11,6 +11,11 @@ begin
  if r->0->>'username'<>'community_b' or (r->0->>'follower_count')::bigint<>12345 or r->0->>'platform'<>'Instagram' then raise exception 'Public profile mismatch';end if;
  if r->0 ?| array['email','password_hash','fan_demographics','production_cost','current_audience','role'] then raise exception 'Private profile leaked';end if;
  if jsonb_array_length(public.member_community(a,'search','{"query":"community_a"}'))<>0 then raise exception 'Self search';end if;
+ update public.profiles set role='admin' where id=c;
+ if jsonb_array_length(public.member_community(a,'search','{"query":"community_c"}'))<>0 then raise exception 'Administrator discovered by name';end if;
+ r=public.member_community(a,'search','{"query":""}');
+ if exists(select 1 from jsonb_array_elements(r) item where item->>'id'=c::text) then raise exception 'Administrator included in dropdown';end if;
+ update public.profiles set role='member' where id=c;
  begin perform public.member_community(a,'request',jsonb_build_object('member_id',a));raise exception 'Self friendship allowed';exception when insufficient_privilege then null;end;
  f=(public.member_community(a,'request',jsonb_build_object('member_id',b))->>'friendship_id')::uuid;
  if (public.member_community(b,'request',jsonb_build_object('member_id',a))->>'friendship_id')::uuid<>f then raise exception 'Reciprocal duplicate';end if;
