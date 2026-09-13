@@ -1365,15 +1365,15 @@ begin
  offset_value=coalesce((p_input->>'offset')::integer,0);
  if offset_value<0 or offset_value>10000 then raise invalid_parameter_value; end if;
  if p_action='search' then
-  query_text=trim(p_input->>'query');
-  if query_text is null or length(query_text) not between 1 and 100 then raise invalid_parameter_value; end if;
+  query_text=trim(coalesce(p_input->>'query',''));
+  if query_text is null or length(query_text)>100 then raise invalid_parameter_value; end if;
   select coalesce(jsonb_agg(to_jsonb(r)),'[]') into result from (
    select p.id,p.nickname,a.username,p.follower_count,c.platform,f.id as friendship_id,f.status,f.requester_id
    from public.profiles p join public.login_accounts a on a.owner_id=p.id
    left join public.creator_context c on c.owner_id=p.id
    left join public.member_friendships f on least(f.requester_id,f.recipient_id)=least(p_owner,p.id) and greatest(f.requester_id,f.recipient_id)=greatest(p_owner,p.id)
    where p.is_active and p.id<>p_owner and (strpos(lower(a.username),lower(query_text))>0 or strpos(lower(coalesce(p.nickname,'')),lower(query_text))>0)
-   order by a.username,p.id limit 21 offset offset_value
+   order by a.username,p.id limit 100 offset offset_value
   ) r; return result;
  elsif p_action='list' then
   select coalesce(jsonb_agg(to_jsonb(r)),'[]') into result from (

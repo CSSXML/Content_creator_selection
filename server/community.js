@@ -1,7 +1,7 @@
 import {z} from 'zod'
 import {body,check,HttpError,rate} from './core.js'
 const schemas={
- search:z.object({query:z.string().trim().min(1).max(100),offset:z.number().int().min(0).max(10000).default(0)}).strict(),
+ search:z.object({query:z.string().trim().max(100).default(''),offset:z.number().int().min(0).max(10000).default(0)}).strict(),
  list:z.object({offset:z.number().int().min(0).max(10000).default(0)}).strict(),
  request:z.object({member_id:z.uuid()}).strict(),
  respond:z.object({friendship_id:z.uuid(),accept:z.boolean()}).strict(),

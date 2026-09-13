@@ -977,7 +977,13 @@
       "tiktok/ IG/ youtube/ facebook": "tiktok/ IG/ youtube/ facebook",
       "vlog/ 圖文/ shorts/ 長影音": "vlog/ 圖文/ shorts/ 長影音",
       "例如:2年3個月...": "例如:2年3個月...",
-      "多少金額": "多少金額"
+      "多少金額": "多少金額",
+      "選擇會員": "選擇會員",
+      "現有會員": "現有會員",
+      "請選擇會員": "請選擇會員",
+      "目前沒有其他會員。": "目前沒有其他會員。",
+      "重新載入會員": "重新載入會員",
+      "載入更多會員": "載入更多會員"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -1955,7 +1961,13 @@
       "tiktok/ IG/ youtube/ facebook": "tiktok/ IG/ youtube/ facebook",
       "vlog/ 圖文/ shorts/ 長影音": "vlog/ photo posts/ shorts/ long-form videos",
       "例如:2年3個月...": "For example: 2 years and 3 months...",
-      "多少金額": "Amount to invest"
+      "多少金額": "Amount to invest",
+      "選擇會員": "Select a member",
+      "現有會員": "Existing members",
+      "請選擇會員": "Please select a member",
+      "目前沒有其他會員。": "No other members are currently available.",
+      "重新載入會員": "Reload members",
+      "載入更多會員": "Load more members"
     }
   }
 }
