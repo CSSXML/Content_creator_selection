@@ -11,7 +11,8 @@ async function pageFor(actor){const context=await browser.newContext({viewport:{
  const path=new URL(route.request().url()).pathname,body=route.request().postDataJSON(),peer=actor.id===a.id?b:a
  const relation=()=>({...peer,platform:contexts.get(peer.id)?.platform,friendship_id:friendship.id,status:friendship.status,requester_id:friendship.requester_id})
  let result={ok:true}
- if(path==='/api/me')result=actor
+ if(path==='/api/me/activity')result={username:actor.username,login_count:3,friend_count:1,message_count:2,sponsor_count:1,score:15}
+ else if(path==='/api/me')result=actor
  else if(path==='/api/state')result={profile:actor,context:contexts.get(actor.id),sponsors:[],deals:[],deal_outcomes:[],deal_decisions:[],base_price_rules:[],decision_references:[],offer_versions:[],deal_status_history:[],note_categories:[],preferences:null,personal_weights:null,system_weights:defaultWeights,system_rules:{value_bands:defaultBands,risk_check_items:[]}}
  else if(path==='/api/me/avatar')result=[]
  else if(path==='/api/settings/profile')Object.assign(actor,settings.profile.parse(body))
@@ -27,6 +28,7 @@ async function pageFor(actor){const context=await browser.newContext({viewport:{
 try{
  const one=await pageFor(a),two=await pageFor(b)
  await one.goto('http://127.0.0.1:5173/settings/profile')
+ await one.locator('.profile-username').filter({hasText:'alpha'}).waitFor();await one.locator('.activity-score').filter({hasText:'15'}).waitFor()
  assert.equal(await one.getByLabel('專業標籤',{exact:true}).count(),0);assert.equal(await one.getByLabel('帳號識別',{exact:true}).count(),0)
  await one.getByLabel('粉絲量',{exact:true}).fill('45678');await one.getByRole('button',{name:'儲存基本資料'}).click();await one.getByRole('status').filter({hasText:'設定已儲存'}).waitFor()
  await one.locator('[data-offer-field=platform] input').fill('TikTok')

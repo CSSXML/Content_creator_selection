@@ -67,6 +67,7 @@ async function api(req,env,headers,ctx) {
   let profile=environmentAdmin || await authenticate(req,env,db)
   if(!environmentAdmin)db.user=memberDataClient(db.admin,profile.id)
   if(path==='/me' && method==='GET') return profile
+  if(path==='/me/activity' && method==='GET')return check(await db.admin.rpc('member_activity',{p_owner:profile.id}))
   if(path==='/admin/translations')return adminTranslations(req,db,profile)
   if(path.startsWith('/community/'))return communityRoute(req,env,db,profile,path)
   if(path.startsWith('/admin/database/')) return maintenanceRoute(req,env,db,profile,path)

@@ -27,3 +27,5 @@ test-results/
 
 !all2.sql
 /tmp/
+
+!migrations/006_member_activity.sql

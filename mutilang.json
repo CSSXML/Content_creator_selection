@@ -988,7 +988,13 @@
       "上一頁留言": "上一頁留言",
       "下一頁留言": "下一頁留言",
       "第 {0} 頁 · 每頁 20 筆": "第 {0} 頁 · 每頁 20 筆",
-      "顯示留言": "顯示留言"
+      "顯示留言": "顯示留言",
+      "會員活躍度": "會員活躍度",
+      "載入中": "載入中",
+      "重試": "重試",
+      "登入 {0} 次 · 好友 {1} 位 · 留言 {2} 筆 · 廠商 {3} 筆": "登入 {0} 次 · 好友 {1} 位 · 留言 {2} 筆 · 廠商 {3} 筆",
+      "登入次數、好友數量、留言筆數、廠商通訊錄筆數列入活躍度指標，數量越多，活躍度分數越高。": "登入次數、好友數量、留言筆數、廠商通訊錄筆數列入活躍度指標，數量越多，活躍度分數越高。",
+      "每次登入 1 分、每位已同意好友 5 分、每筆自己送出的留言 2 分、每筆廠商資料 3 分。登入次數自功能啟用後累計。": "每次登入 1 分、每位已同意好友 5 分、每筆自己送出的留言 2 分、每筆廠商資料 3 分。登入次數自功能啟用後累計。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -1977,7 +1983,13 @@
       "上一頁留言": "Previous messages page",
       "下一頁留言": "Next messages page",
       "第 {0} 頁 · 每頁 20 筆": "Page {0} · 20 messages per page",
-      "顯示留言": "Show messages"
+      "顯示留言": "Show messages",
+      "會員活躍度": "Member activity",
+      "載入中": "Loading",
+      "重試": "Retry",
+      "登入 {0} 次 · 好友 {1} 位 · 留言 {2} 筆 · 廠商 {3} 筆": "{0} logins · {1} friends · {2} messages · {3} sponsors",
+      "登入次數、好友數量、留言筆數、廠商通訊錄筆數列入活躍度指標，數量越多，活躍度分數越高。": "Activity includes logins, friends, sent messages and sponsor records. Higher counts earn more points.",
+      "每次登入 1 分、每位已同意好友 5 分、每筆自己送出的留言 2 分、每筆廠商資料 3 分。登入次數自功能啟用後累計。": "1 point per login, 5 per accepted friend, 2 per sent message and 3 per sponsor record. Logins are counted from feature activation."
     }
   }
 }
