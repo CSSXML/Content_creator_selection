@@ -35,8 +35,8 @@ onMounted(()=>run(async()=>{await search();await loadList()}))
 
 <style scoped>
 .community-message-card{padding:14px 16px;border:1px solid;border-radius:12px;margin:12px 0;color:#293b30}
-.community-message-card.message-own{background:#e8f1df;border-color:#b8cda5}
-.community-message-card.message-peer{background:#f8f3e9;border-color:#ddd1bd}
+.community-message-card.message-own{background:#fff7d6;border-color:#e6d68f}
+.community-message-card.message-peer{background:#fde8e7;border-color:#e8b8b5}
 .community-message-card small{color:#536052}
 .community-message-card .community-message{margin:8px 0 0}
 </style>
