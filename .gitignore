@@ -34,3 +34,6 @@ test-results/
 !migrations/009_event_collaboration.sql
 !migrations/010_community_structure.sql
 !010_community_structure.sql
+
+!migrations/011_event_participation.sql
+!011_event_participation.sql

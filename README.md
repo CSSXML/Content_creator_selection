@@ -1,3 +1,11 @@
+## Round 2：活動參與意願與一起創作
+
+活動頁與活動討論新增 Interested／Going，可切換或移除，並顯示真實計數及主動公開狀態的創作者暱稱、本次 UGC／KOC／KOL 角色。舊有興趣紀錄保留計數，重新選擇前不公開會員名單。
+
+從活動可以尋找共創貼文、建立已連結活動的共創貼文，以及查看／分享活動經驗。沿用既有貼文、留言與活動資料，不新增私訊、追蹤、好友邀請或配對系統。
+
+**尚未部署、尚未執行正式資料庫增補。** 完成 007–010 後，上線前執行根目錄 [011_event_participation.sql](011_event_participation.sql)（與 `migrations/011_event_participation.sql` 相同）。完整變更與驗證見 [docs/community-round2.md](docs/community-round2.md)。
+
 ## Round 1：MY DEALS 與 COMMUNITY
 
 MY DEALS 保留私人邀約、條件、評估與決策流程；COMMUNITY 使用既有貼文與留言，整理為「合作與報價」「活動與機會」「一起創作」「活動經驗」四個用途。活動經驗沿用原心得分類，角色與活動欄位不另建系統。

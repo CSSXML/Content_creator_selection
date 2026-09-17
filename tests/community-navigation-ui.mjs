@@ -28,7 +28,7 @@ try{
  for(const [key,label] of Object.entries({pricing:'Deals & Pricing',event:'Events & Opportunities',create_together:'Create Together',experience:'Event Experiences'})){
   await purposes.getByRole('button',{name:label,exact:true}).click();await page.getByRole('button',{name:'Create a post',exact:true}).click();assert.equal(await page.locator('form select').first().inputValue(),key)
   await page.locator('form input[required]').fill(label+' fixture');await page.locator('form textarea[required]').fill('Browser test only')
-  await page.locator('form').filter({has:page.locator('textarea[required]')}).getByRole('button').first().click();await page.getByRole('heading',{name:label+' fixture',exact:true}).waitFor();assert.equal(posts.at(-1).category,key);assert.deepEqual(posts.at(-1).creator_roles,[])
+  await page.getByRole('button',{name:'Save post',exact:true}).click();await page.getByRole('heading',{name:label+' fixture',exact:true}).waitFor();assert.equal(posts.at(-1).category,key);assert.deepEqual(posts.at(-1).creator_roles,[])
  }
  await mkdir('z/community-round1',{recursive:true})
  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await page.getByRole('navigation',{name:'Switch product area',exact:true}).isVisible(),true);if(width===390||width===1440)await page.screenshot({path:`z/community-round1/community-${width}.png`,fullPage:true})}
