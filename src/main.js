@@ -21,7 +21,7 @@ const router=createRouter({history:createWebHistory(),routes:[
  {path:'/',alias:'/index.html',component:Home,meta:{public:true,landing:true}},
  ...['/login','/admin-login','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
  {path:'/dashboard',component:Dashboard},{path:'/reports',component:Dashboard},
- {path:'/community',component:Community},{path:'/community/discussions',component:Forum},{path:'/community/events/:eventId',component:EventWorkspace},{path:'/admin/community',component:Forum},
+ {path:'/community',alias:'/community/discussions',component:Forum,meta:{profileOnly:true}},{path:'/community/members',component:Community,meta:{profileOnly:true}},{path:'/community/events/:eventId',component:EventWorkspace},{path:'/admin/community',component:Forum},
  {path:'/sponsors/:id?',component:Records},
  {path:'/offers/new',component:Case},{path:'/deals/new',component:Case},
  {path:'/offers/:id/:mode?',component:Case},{path:'/deals/:id/edit',component:Case},
@@ -35,7 +35,7 @@ router.beforeEach(async to=>{
  if(!store.profile) { try { await loadProfile() } catch(e) { store.error=e.message;return '/login' } }
  if(store.profile.env_admin && !to.path.startsWith('/admin/'))return '/admin/database'
  if(to.path.startsWith('/admin') && store.profile.role!=='admin') return '/dashboard'
- if(to.path.startsWith('/admin/') || to.path==='/unavailable') return
+ if(to.path.startsWith('/admin/') || to.path==='/unavailable' || to.meta.profileOnly) return
  if(!store.data) {
   try {await refresh()}
   catch(e) {store.error=e.message;return store.profile.role==='admin'?'/admin/database':'/unavailable'}

@@ -1,4 +1,12 @@
-## 活動共創與私人合作評估（本版）
+## Round 1：MY DEALS 與 COMMUNITY
+
+MY DEALS 保留私人邀約、條件、評估與決策流程；COMMUNITY 使用既有貼文與留言，整理為「合作與報價」「活動與機會」「一起創作」「活動經驗」四個用途。活動經驗沿用原心得分類，角色與活動欄位不另建系統。
+
+**尚未部署、尚未執行正式資料庫增補。** 已完成 007–009 的環境，上線前執行根目錄 [010_community_structure.sql](010_community_structure.sql)（與 `migrations/010_community_structure.sql` 相同）。僅擴充分類限制，不更新或刪除既有資料。完整路由、相容性與驗證方式見 [docs/community-round1.md](docs/community-round1.md)。
+
+以下是歷史版本紀錄；目前 Community 入口及範圍以 Round 1 為準。
+
+## 活動共創與私人合作評估（前版）
 
 活動成為固定交流中心：提出點子、找同行／互拍／共創夥伴，再留下作品與心得。活動可連結私人案件，記錄個人目標、預計投入時間與創作回顧；金錢條件與原報價評分保持獨立，私人資料不會自動公開。UGC／KOC／KOL 保留為次要、選填的角色資訊。
 

@@ -1,9 +1,10 @@
 import {z} from 'zod'
+import {communityCategories} from '../shared/community-categories.js'
 import {collaborationNeeds,contributionKinds} from '../shared/opportunities.js'
 import {creatorRoles,eventModes} from '../shared/creator-roles.js'
 import {body,check,HttpError,rate,adminOnly} from './core.js'
 const offset=z.number().int().min(0).max(10000).default(0)
-const category=z.enum(['pricing','event','experience'])
+const category=z.enum(Object.keys(communityCategories))
 const eventDate=z.union([z.literal(''),z.iso.date()]).default('')
 const link=z.union([z.literal(''),z.url().max(1000).refine(v=>['https:','http:'].includes(new URL(v).protocol))]).default('')
 const creatorRole=z.enum(creatorRoles.map(r=>r.key))
