@@ -14,12 +14,15 @@ export function relatedDeals(current,deals,sponsors=[]) {
  const currentTags=tags(current)
  return deals.filter(d=>d.id!==current.id && d.status!=='negotiating').map(d=>{
   const reasons=[]
-  if(d.sponsor_id===current.sponsor_id)reasons.push('同品牌')
+  if(d.sponsor_id && d.sponsor_id===current.sponsor_id)reasons.push('同品牌')
   if([...tags(d)].some(t=>currentTags.has(t)))reasons.push('同品類')
   if(d.content_format && d.content_format===current.content_format)reasons.push('同內容形式')
+  if(d.platform && d.platform===current.platform)reasons.push('同平台')
+  if(d.quantity>0 && d.quantity===current.quantity)reasons.push('同交付數量')
   return {...d,matchReasons:reasons}
- }).sort((a,b)=>(b.matchReasons.includes('同品牌')?10:b.matchReasons.length)-(a.matchReasons.includes('同品牌')?10:a.matchReasons.length)||(b.collab_date||b.created_at||'').localeCompare(a.collab_date||a.created_at||''))
+ }).sort((a,b)=>referenceRank(b)-referenceRank(a)||(b.collab_date||b.created_at||'').localeCompare(a.collab_date||a.created_at||''))
 }
+function referenceRank(d){const weights={'同內容形式':8,'同平台':4,'同交付數量':4,'同品牌':3,'同品類':2};return d.matchReasons.reduce((n,r)=>n+weights[r],0)}
 export function workStatus(deal,outcomes=[],decisions=[]) {
  if(deal.status==='declined')return {label:'已婉拒',priority:4}
  if(deal.status==='collaborated')return outcomes.find(o=>o.deal_id===deal.id)?.review_completed?{label:'已回顧',priority:3}:{label:'待回顧',priority:2}

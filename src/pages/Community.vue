@@ -21,7 +21,7 @@ async function send(){const id=selected.value.friendship_id,content=draft.value.
 const label=m=>m.status==='accepted'?'已是好友':m.status==='declined'?'邀請未獲同意':m.requester_id===store.profile.id?'等待對方同意':'邀請你成為好友'
 onMounted(()=>run(async()=>{await search();await loadList()}))
 </script>
-<template><div class="page narrow"><p class="eyebrow">CREATOR COMMUNITY</p><h1>{{_t("會員與好友")}}</h1><p class="muted">{{_t("搜尋創作者，對方同意好友邀請後，即可互相留言。")}}</p>
+<template><div class="page narrow"><p class="eyebrow">CREATOR COMMUNITY</p><h1>{{_t("會員與好友")}}</h1><RouterLink class="link" to="/community/discussions">{{_t("創作者交流")}} →</RouterLink><p class="muted">{{_t("搜尋創作者，對方同意好友邀請後，即可互相留言。")}}</p>
 <p v-if="error" class="alert error" role="alert">{{_t(error)}}</p><p v-if="notice" class="alert success" role="status">{{_t(notice)}}</p>
 <section class="panel"><h2>{{_t("選擇會員")}}</h2><label>{{_t("現有會員")}}<select v-model="memberId" :disabled="busy"><option value="">{{_t("請選擇會員")}}</option><option v-for="member in results" :key="member.id" :value="member.id">{{member.nickname||member.username}} · {{_t("@{0} · 粉絲 {1} · {2}", [member.username, member.follower_count==null?_t("未設定"):member.follower_count.toLocaleString(), member.platform||_t("主要平台未設定")])}}</option></select></label>
 <p v-if="searched&&!results.length" class="muted">{{_t("目前沒有其他會員。")}}</p><button v-if="error&&!searched" class="link" :disabled="busy" @click="run(()=>search())">{{_t("重新載入會員")}}</button>

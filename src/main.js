@@ -7,6 +7,8 @@ import Dashboard from './pages/Dashboard.vue'
 import Records from './pages/Records.vue'
 import Case from './pages/Case.vue'
 import Settings from './pages/Settings.vue'
+import EventWorkspace from './pages/EventWorkspace.vue'
+import Forum from './pages/Forum.vue'
 import Community from './pages/Community.vue'
 import Translations from './pages/Translations.vue'
 import {refreshTranslations} from './localization.js'
@@ -19,7 +21,7 @@ const router=createRouter({history:createWebHistory(),routes:[
  {path:'/',alias:'/index.html',component:Home,meta:{public:true,landing:true}},
  ...['/login','/admin-login','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
  {path:'/dashboard',component:Dashboard},{path:'/reports',component:Dashboard},
- {path:'/community',component:Community},
+ {path:'/community',component:Community},{path:'/community/discussions',component:Forum},{path:'/community/events/:eventId',component:EventWorkspace},{path:'/admin/community',component:Forum},
  {path:'/sponsors/:id?',component:Records},
  {path:'/offers/new',component:Case},{path:'/deals/new',component:Case},
  {path:'/offers/:id/:mode?',component:Case},{path:'/deals/:id/edit',component:Case},

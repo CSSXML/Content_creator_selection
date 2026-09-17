@@ -8,7 +8,7 @@ const route=useRoute(),router=useRouter()
 const menuOpen=ref(false)
 const showNewOffer=computed(()=>!store.profile?.env_admin&&!/^\/(?:sponsors(?:\/.*)?|reports\/?|settings\/(?:base-price|weights?|note-categories)\/?)$/.test(route.path))
 watch(()=>route.fullPath,()=>{menuOpen.value=false})
-const links=[['/dashboard','總覽','◫'],['/offers/new','新增邀約','＋'],['/sponsors','廠商通訊錄','◎'],['/reports','合作報表','▥'],['/community','會員與好友','♧'],['/settings/profile','個人設定','⚙']]
+const links=[['/dashboard','總覽','◫'],['/offers/new','新增邀約','＋'],['/sponsors','廠商通訊錄','◎'],['/reports','合作報表','▥'],['/community/discussions','創作者交流','♧'],['/community','會員與好友','♧'],['/settings/profile','個人設定','⚙']]
 async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});store.data=null;store.profile=null;router.push('/login')})}
 </script>
 <template>
@@ -21,7 +21,7 @@ async function logout(){await run(async()=>{await api('/auth/logout',{method:'PO
    <nav v-if="!store.profile?.env_admin"><RouterLink v-for="[to,label,icon] in links" :key="to" :to="to"><span>{{icon}}</span>{{_t(label)}}</RouterLink></nav>
    <div v-if="!store.profile?.env_admin" class="nav-label spaced">{{_t("你的工作方式")}}</div>
    <nav v-if="!store.profile?.env_admin" class="secondary"><RouterLink to="/settings/preferences">{{_t("偏好與合作底線")}}</RouterLink><RouterLink to="/settings/base-price">{{_t("個人基準價")}}</RouterLink><RouterLink to="/settings/weights">{{_t("評分權重")}}</RouterLink></nav>
-   <template v-if="store.profile?.role==='admin'"><div class="nav-label spaced">ADMINISTRATION</div><nav class="secondary"><RouterLink to="/admin/translations">{{_t("語系管理")}}</RouterLink><RouterLink to="/admin/database">{{_t("Supabase 狀態")}}</RouterLink><RouterLink to="/admin/members">{{_t("會員管理")}}</RouterLink><RouterLink to="/admin/score-weights">{{_t("系統評分設定")}}</RouterLink></nav></template>
+   <template v-if="store.profile?.role==='admin'"><div class="nav-label spaced">ADMINISTRATION</div><nav class="secondary"><RouterLink to="/admin/community">{{_t("管理檢舉")}}</RouterLink><RouterLink to="/admin/translations">{{_t("語系管理")}}</RouterLink><RouterLink to="/admin/database">{{_t("Supabase 狀態")}}</RouterLink><RouterLink to="/admin/members">{{_t("會員管理")}}</RouterLink><RouterLink to="/admin/score-weights">{{_t("系統評分設定")}}</RouterLink></nav></template>
    <div class="sidebar-bottom"><div class="avatar-letter">{{store.profile?.nickname?.[0] || 'C'}}</div><div><strong>{{store.profile?.nickname || _t("創作者")}}</strong><small>{{store.profile?.role==='admin'?_t("管理者"):_t("個人工作空間")}}</small></div><button class="icon-button" @click="logout" :title="_t(&quot;登出&quot;)" :aria-label="_t(&quot;登出&quot;)">↗</button></div>
    </div>
   </aside>

@@ -29,3 +29,6 @@ test-results/
 /tmp/
 
 !migrations/006_member_activity.sql
+!migrations/007_creator_forum.sql
+!migrations/008_creator_roles.sql
+!migrations/009_event_collaboration.sql

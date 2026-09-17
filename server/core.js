@@ -14,6 +14,8 @@ export function missingColumn(error) {
 export function check(result) {
   if (result.error) {
       const code = result.error.code
+    if(code==='23514'&&result.error.message?.includes('EVENT_UNAVAILABLE'))throw new HttpError(409,'活動已無法使用，請重新選擇或解除連結。')
+    if(code==='23514'&&result.error.message?.includes('EVENT_HUB_CATEGORY'))throw new HttpError(409,'活動保留為共創入口，請在活動內分享作品與心得。')
       if(code==='23514'&&result.error.message?.includes('NOTE_CATEGORY_LIMIT'))throw new HttpError(409,'每位會員最多只能新增兩項備註分類。請編輯或刪除現有分類。')
     if (['42P01','42703','PGRST204','PGRST205','PGRST202','42883'].includes(code)) {
       const column=missingColumn(result.error)

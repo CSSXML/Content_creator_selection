@@ -5,19 +5,20 @@ import migration from './runtime-migration.generated.js'
 const requiredTables = {
   site_translations:'id,revision,catalog',
   profiles:'id,role,is_active,nickname,follower_count,current_avatar_id,login_count',
+  creator_posts:'id,author_id,category,title,content,event_date,hidden,creator_roles,brand_name,event_name,event_mode',creator_comments:'id,post_id,author_id,content,creator_roles,kind,needs,can_offer,availability,work_url',creator_interests:'post_id,member_id',creator_reports:'post_id,reporter_id,reason,resolved',
   member_friendships:'id,requester_id,recipient_id,status',member_messages:'id,friendship_id,sender_id,content,client_id',
-  sponsors:'id,owner_id,name,tags', deals:'id,owner_id,sponsor_id,risk_flags,stage_value_score,expected_benefit,condition_checks,risk_checks',
+  sponsors:'id,owner_id,name,tags', deals:'id,owner_id,sponsor_id,risk_flags,stage_value_score,expected_benefit,condition_checks,risk_checks,event_post_id,participation_goals,creative_plan,planned_hours',
   base_price_rules:'id,owner_id,target_price,score_bands', creator_context:'owner_id,account_stage,current_audience,target_audience,fan_demographics,production_cost',
   creator_preferences:'owner_id,preferred_category_tags,blacklist_category_tags,risk_check_items',
   note_categories:'id,owner_id',sponsor_notes:'id,owner_id,category_id',
-  offer_versions:'id,owner_id,version_number',deal_decisions:'id,owner_id,offer_version_id,context_snapshot,rules_snapshot',deal_outcomes:'id,owner_id,benefit_status,reflection,next_adjustment,review_completed,performance_metrics',
+  offer_versions:'id,owner_id,version_number',deal_decisions:'id,owner_id,offer_version_id,context_snapshot,rules_snapshot',deal_outcomes:'id,owner_id,benefit_status,reflection,next_adjustment,review_completed,performance_metrics,creative_review',
   decision_references:'decision_id,reference_deal_id,owner_id,reason',
   deal_status_history:'id,owner_id',member_avatars:'id,owner_id,status',deal_photos:'id,owner_id,slot,status',
   personal_score_weights:'owner_id,value_weight',system_score_weights:'id,value_weight',system_score_rules:'id,value_bands,risk_check_items',
   login_accounts:'owner_id,username',login_challenges:'id,code_hash,binding_hash,consumed',
   api_rate_limits:'key,window_start,hits',email_jobs:'id,status',member_requests:'id,member_id,password_hash,password_changed_at',member_sessions:'id,member_id,refresh_hash,access_hash,access_expires_at,expires_at',member_password_tokens:'token_hash,member_id,expires_at'
 }
-const functions = ['member_activity','count_member_login','save_site_translations','enforce_note_category_limit','member_community','take_rate_limit','consume_challenge','reserve_photo','verify_member_password','set_member_password','create_local_member','consume_member_password_token','member_session_valid','save_member_review_decision','delete_empty_case','save_review_decision']
+const functions = ['validate_case_event','creator_forum','member_activity','count_member_login','save_site_translations','enforce_note_category_limit','member_community','take_rate_limit','consume_challenge','reserve_photo','verify_member_password','set_member_password','create_local_member','consume_member_password_token','member_session_valid','save_member_review_decision','delete_empty_case','save_review_decision']
 const environmentKeys = ['SUPABASE_URL','SUPABASE_PUBLISHABLE_KEY','SUPABASE_SECRET_KEY','SUPABASE_JWKS_URL','SUPABASE_MANAGEMENT_ACCESS_TOKEN','brevo_API_Key','brevo_Sender']
 const literal = value => "'"+String(value).replaceAll("'","''")+"'"
 

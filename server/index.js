@@ -1,5 +1,6 @@
 import { memberDataClient } from './member-data.js'
 import {readTranslations,adminTranslations} from './translations.js'
+import {forumRoute} from './forum.js'
 import { communityRoute } from './community.js'
 import {audienceText} from '../shared/audience.js'
 import { passwordSchema,tokenHash,startMemberSession,memberAuthConfigured } from './member-auth.js'
@@ -69,6 +70,7 @@ async function api(req,env,headers,ctx) {
   if(path==='/me' && method==='GET') return profile
   if(path==='/me/activity' && method==='GET')return check(await db.admin.rpc('member_activity',{p_owner:profile.id}))
   if(path==='/admin/translations')return adminTranslations(req,db,profile)
+  if(path.startsWith('/forum/')||path.startsWith('/admin/forum/'))return forumRoute(req,env,db,profile,path)
   if(path.startsWith('/community/'))return communityRoute(req,env,db,profile,path)
   if(path.startsWith('/admin/database/')) return maintenanceRoute(req,env,db,profile,path)
   if(environmentAdmin && path==='/state' && method==='GET')return {profile,system_weights:check(await db.admin.from('system_score_weights').select('*').eq('id',1).single()),system_rules:check(await db.admin.from('system_score_rules').select('*').eq('id',1).single())}
