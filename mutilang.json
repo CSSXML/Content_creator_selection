@@ -1354,7 +1354,23 @@
       "在新增邀約中選擇或建立品牌，接著貼上 Email、DM 或合作 Brief，整理合作條件。": "在新增邀約中選擇或建立品牌，接著貼上 Email、DM 或合作 Brief，整理合作條件。",
       "從新增邀約開始：選擇品牌、整理條件、確認疑點，再依你的標準評估。": "從新增邀約開始：選擇品牌、整理條件、確認疑點，再依你的標準評估。",
       "私人評估，選擇性交流": "私人評估，選擇性交流",
-      "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。": "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。"
+      "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。": "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。",
+      "希望 Counter 留意的合作條件": "希望 Counter 留意的合作條件",
+      "選擇你希望 Counter 在檢視邀約時提醒你的條件。": "選擇你希望 Counter 在檢視邀約時提醒你的條件。",
+      "進階評估控制": "進階評估控制",
+      "以下數值保留你原本的設定。條件啟用且案件確認命中時，會從風險分數扣除對應分數；不會自動視為拒絕合作。": "以下數值保留你原本的設定。條件啟用且案件確認命中時，會從風險分數扣除對應分數；不會自動視為拒絕合作。",
+      "我感興趣的合作品類": "我感興趣的合作品類",
+      "我不想合作的品類": "我不想合作的品類",
+      "美妝、保養、時尚、生活風格": "美妝、保養、時尚、生活風格",
+      "填寫你希望排除的品類，以逗號分隔": "填寫你希望排除的品類，以逗號分隔",
+      "符合不想合作品類的案件會被排除，不進入分數排序。": "符合不想合作品類的案件會被排除，不進入分數排序。",
+      "創作者設定": "創作者設定",
+      "我的創作者資料": "我的創作者資料",
+      "我的報價": "我的報價",
+      "我的合作底線": "我的合作底線",
+      "進階評估設定": "進階評估設定",
+      "修改次數無上限": "修改次數無上限",
+      "付款條件不明": "付款條件不明"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2709,7 +2725,23 @@
       "在新增邀約中選擇或建立品牌，接著貼上 Email、DM 或合作 Brief，整理合作條件。": "Select or create a Brand Contact inside New offer, then paste the email, DM, or brief to organize the terms.",
       "從新增邀約開始：選擇品牌、整理條件、確認疑點，再依你的標準評估。": "Start with New offer: choose a brand, review the terms, confirm uncertainties, then evaluate using your own standards.",
       "私人評估，選擇性交流": "Private decisions, intentional sharing",
-      "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。": "Evaluate offers in your private workspace. Ask the Community about a brand, or choose which collaboration details to share."
+      "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。": "Evaluate offers in your private workspace. Ask the Community about a brand, or choose which collaboration details to share.",
+      "希望 Counter 留意的合作條件": "Deal terms I want Counter to flag",
+      "選擇你希望 Counter 在檢視邀約時提醒你的條件。": "Choose the conditions you want Counter to pay attention to when reviewing an offer.",
+      "進階評估控制": "Advanced evaluation controls",
+      "以下數值保留你原本的設定。條件啟用且案件確認命中時，會從風險分數扣除對應分數；不會自動視為拒絕合作。": "These values retain your existing settings. When an enabled condition is confirmed for an offer, its points are deducted from the risk score. This does not automatically mean declining the offer.",
+      "我感興趣的合作品類": "Categories I'm interested in",
+      "我不想合作的品類": "Categories I don't want to work with",
+      "美妝、保養、時尚、生活風格": "Beauty, skincare, fashion, lifestyle",
+      "填寫你希望排除的品類，以逗號分隔": "Enter categories to exclude, separated by commas",
+      "符合不想合作品類的案件會被排除，不進入分數排序。": "Offers matching excluded categories are excluded from score ranking.",
+      "創作者設定": "Creator settings",
+      "我的創作者資料": "Your creator profile",
+      "我的報價": "My pricing",
+      "我的合作底線": "My boundaries",
+      "進階評估設定": "Advanced evaluation settings",
+      "修改次數無上限": "Unlimited revisions",
+      "付款條件不明": "Unclear payment terms"
     }
   }
 }
