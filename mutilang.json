@@ -1313,7 +1313,17 @@
       "沒有預填合作條件，請自行撰寫貼文。": "沒有預填合作條件，請自行撰寫貼文。",
       "公開內容預覽": "公開內容預覽",
       "此草稿只暫存在目前頁面，重新整理或離開後不會保留。": "此草稿只暫存在目前頁面，重新整理或離開後不會保留。",
-      "品牌精確篩選需要品牌與合作報價分類。": "品牌精確篩選需要品牌與合作報價分類。"
+      "品牌精確篩選需要品牌與合作報價分類。": "品牌精確篩選需要品牌與合作報價分類。",
+      "02 核對條件": "02 核對條件",
+      "04 個人情境（選填）": "04 個人情境（選填）",
+      "05 評估與建議": "05 評估與建議",
+      "接著確認缺漏與疑點": "接著確認缺漏與疑點",
+      "我的情境（選填）": "我的情境（選填）",
+      "私人資料，只有你能查看": "私人資料，只有你能查看",
+      "個人目標與創作計畫不是品牌承諾或報酬；可略過，直接評估。": "個人目標與創作計畫不是品牌承諾或報酬；可略過，直接評估。",
+      "選擇現有品牌，或只填品牌名稱在此建立。儲存邀約時需要品牌，整理與評估可先進行。": "選擇現有品牌，或只填品牌名稱在此建立。儲存邀約時需要品牌，整理與評估可先進行。",
+      "有多筆同名品牌，請從合作廠商選單選擇。": "有多筆同名品牌，請從合作廠商選單選擇。",
+      "已連結現有品牌，邀約內容已保留。": "已連結現有品牌，邀約內容已保留。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2627,7 +2637,17 @@
       "沒有預填合作條件，請自行撰寫貼文。": "No offer terms are prefilled. Write your own post.",
       "公開內容預覽": "Public content preview",
       "此草稿只暫存在目前頁面，重新整理或離開後不會保留。": "This draft is temporary and is not retained after refresh or leaving the page.",
-      "品牌精確篩選需要品牌與合作報價分類。": "Exact brand filtering requires a brand and Deals & Pricing."
+      "品牌精確篩選需要品牌與合作報價分類。": "Exact brand filtering requires a brand and Deals & Pricing.",
+      "02 核對條件": "02 Review terms",
+      "04 個人情境（選填）": "04 My context (optional)",
+      "05 評估與建議": "05 Evaluation",
+      "接著確認缺漏與疑點": "Continue to missing and unclear terms",
+      "我的情境（選填）": "My context (optional)",
+      "私人資料，只有你能查看": "Private — only visible to you",
+      "個人目標與創作計畫不是品牌承諾或報酬；可略過，直接評估。": "Personal goals and creative plans are not brand promises or compensation. You can skip this section and evaluate.",
+      "選擇現有品牌，或只填品牌名稱在此建立。儲存邀約時需要品牌，整理與評估可先進行。": "Choose an existing brand, or create one here with just its name. A brand is needed to save; extraction and evaluation can proceed first.",
+      "有多筆同名品牌，請從合作廠商選單選擇。": "Multiple brands share this name. Select the appropriate Brand Contact.",
+      "已連結現有品牌，邀約內容已保留。": "Existing brand linked. Your offer terms have been preserved."
     }
   }
 }

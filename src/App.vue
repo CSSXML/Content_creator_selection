@@ -7,7 +7,7 @@ import {store,api,run} from './store.js'
 const route=useRoute(),router=useRouter()
 const menuOpen=ref(false)
 const area=computed(()=>route.path.startsWith('/admin')?'admin':route.path.startsWith('/community')?'community':'deals')
-const showNewOffer=computed(()=>area.value==='deals'&&!store.profile?.env_admin&&!/^\/(?:sponsors(?:\/.*)?|reports\/?|settings\/(?:base-price|weights?|note-categories)\/?)$/.test(route.path))
+const showNewOffer=computed(()=>area.value==='deals'&&!store.profile?.env_admin&&!/^\/(?:(?:offers|deals)\/new\/?|sponsors(?:\/.*)?|reports\/?|settings\/(?:base-price|weights?|note-categories)\/?)$/.test(route.path))
 watch(()=>route.fullPath,()=>{menuOpen.value=false})
 const links=[['/dashboard','邀約清單','◫'],['/offers/new','新增邀約','＋'],['/sponsors','廠商通訊錄','◎'],['/reports','合作報表','▥']]
 async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});store.data=null;store.profile=null;router.push('/login')})}

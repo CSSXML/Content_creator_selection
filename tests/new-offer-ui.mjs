@@ -14,6 +14,7 @@ await page.route('**/api/**',async route=>{
   if(path==='/api/me')result=data.profile
   else if(path==='/api/state'){if(stateFailures){stateFailures--;return route.fulfill({status:503,json:{error:'fixture reload failure'}})}result={...data,deals:scoreDeals(data.deals,{weights:defaultWeights,sponsors:data.sponsors,rules:data.base_price_rules,systemRules:data.system_rules})}}
   else if(path==='/api/data/sponsors'){result={...resources.sponsors.parse(req.postDataJSON()),id:crypto.randomUUID(),owner_id:owner};data.sponsors.push(result);stateFailures=1}
+  else if(path==='/api/data/base_price_rules'){result={...req.postDataJSON(),id:crypto.randomUUID()};data.base_price_rules.push(result)}
   else if(path.startsWith('/api/data/deals')){
    const body=resources.deals.parse(req.postDataJSON());if(method==='POST'){postAttempts++;if(failWrite){failWrite=false;return route.fulfill({status:503,json:{error:'fixture write failure'}})}}else updates++
    const id=method==='POST'?crypto.randomUUID():path.split('/').at(-1);result={...body,id,owner_id:owner,created_at:new Date().toISOString()};data.deals=[...data.deals.filter(d=>d.id!==id),result];if(method==='POST')stateFailures=1
@@ -23,6 +24,9 @@ await page.route('**/api/**',async route=>{
 })
 try{
  await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('heading',{name:'把品牌邀約交給 Counter'}).waitFor();
+ if(await page.locator('.offer-details,.offer-confirmation,.offer-my-context,.offer-evaluation').count())throw Error('Later stages compete with initial intake');
+ if(await page.locator('.topbar a[href="/offers/new"]').count())throw Error('Duplicate topbar New Offer action');
+ await page.screenshot({path:'z/new-offer-intake.png',fullPage:true});
  await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.locator('input[type=file]').setInputFiles({name:'brief.pdf',mimeType:'application/pdf',buffer:Buffer.from('fixture')});await page.getByRole('status').filter({hasText:'請複製 brief.pdf'}).waitFor();await page.locator('input[type=file]').setInputFiles({name:'brief.txt',mimeType:'text/plain',buffer:Buffer.from('產品名稱：文字文件')});if(await page.getByLabel('貼上的邀約內容').inputValue()!=='產品名稱：文字文件')throw Error('Text brief read failed');await page.getByRole('button',{name:'試用範例邀約'}).click();await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'整理完成 ✓'}).waitFor();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();if(await page.locator('.offer-preview .offer-extracted-grid dt').count()!==9)throw Error('Extraction preview count');await page.locator('.offer-preview').screenshot({path:'z/offer-extraction-preview.png'});await page.setViewportSize({width:390,height:844});await page.locator('.offer-preview').screenshot({path:'z/offer-extraction-mobile.png'});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Preview mobile overflow');await page.setViewportSize({width:1440,height:1000});await page.getByRole('button',{name:'確認並套用'}).click();
  await page.locator('.offer-completeness').filter({hasText:'交付內容與數量'}).getByText('已確認',{exact:true}).waitFor();
  if(await page.getByLabel('品牌提案金額',{exact:true}).inputValue()!=='650')throw Error('Extraction failed');
@@ -75,5 +79,54 @@ try{
  for(const key of ['counter_platform','counter_format','counter_posting','counter_sharing','counter_exclusivity'])await page.locator(`[data-risk=${key}]`).waitFor();
  await page.getByLabel('提案幣別',{exact:true}).fill('USD');await page.getByLabel('產品名稱',{exact:true}).fill('Bloom regression');await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'Bloom regression',exact:true}).waitFor();
  if(await page.getByLabel('平台',{exact:true}).inputValue()!=='Instagram')throw Error('Bloom platform confidence lost after reload');for(const key of ['counter_platform','counter_sharing','counter_exclusivity'])await page.locator(`[data-risk=${key}]`).waitFor();
- if(errors.length)throw Error(errors.join('\n'));console.log('New-member offer workflow passed: brand creation, validation, write failure draft, post-save reload failure, no duplicate insertion, persisted update.')
+
+ // Existing brand recognition, duplicate prevention, private optional context and reload.
+ const brandCount=data.sponsors.length;
+ await page.goto('http://127.0.0.1:5173/offers/new');
+ await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();
+ await page.getByRole('button',{name:'試用範例邀約'}).click();
+ await page.getByRole('button',{name:'整理合作條件',exact:true}).click();
+ await page.getByRole('button',{name:'確認並套用'}).click();
+ await page.getByLabel('品牌名稱',{exact:true}).fill('LumaSkin');
+ await page.getByRole('button',{name:'建立品牌',exact:true}).click();
+ await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();
+ stateFailures=0;
+ const luma=data.sponsors.find(s=>s.name==='LumaSkin');
+ await page.goto('http://127.0.0.1:5173/offers/new');
+ await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();
+ await page.getByRole('button',{name:'試用範例邀約'}).click();
+ await page.getByRole('button',{name:'整理合作條件',exact:true}).click();
+ await page.getByRole('button',{name:'確認並套用'}).click();
+ if(await page.getByLabel('合作廠商',{exact:false}).inputValue()!==luma.id)throw Error('Existing brand not linked');
+ await page.getByRole('button',{name:'＋ 在這裡新增品牌'}).click();
+ await page.getByLabel('品牌名稱',{exact:true}).fill(' lumaskin ');
+ await page.getByRole('button',{name:'建立品牌',exact:true}).click();
+ if(data.sponsors.length!==brandCount+1)throw Error('Duplicate existing brand');
+ if(await page.locator('.offer-my-context').getAttribute('open')!==null)throw Error('Context should be optional and collapsed');
+ for(const key of ['counter_revision','counter_usage','counter_payment'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();
+ await page.getByRole('button',{name:'評估這份邀約'}).click();
+ await page.getByRole('heading',{name:'建議：談判',exact:false}).waitFor();
+ await page.locator('.offer-my-context>summary').click();
+ await page.getByLabel('完成作品集',{exact:true}).check();
+ await page.getByLabel('我的創作計畫（私人）').fill('Private portfolio plan');
+ await page.getByLabel('預計總投入時數').fill('4.5');
+ await page.getByRole('button',{name:'設定這類內容的個人基準價'}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByLabel('最低可接受價',{exact:false}).fill('500');
+ await dialog.getByLabel('評分基準價',{exact:false}).fill('700');
+ await dialog.getByLabel('理想價',{exact:false}).fill('900');
+ await dialog.getByRole('button',{name:'儲存基準價'}).click();
+ await dialog.waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'儲存並重新評分'}).click();
+ await page.waitForURL(/\/offers\/[0-9a-f-]+$/);
+ await page.reload();
+ await page.locator('.offer-my-context>summary').click();
+ if(await page.getByLabel('我的創作計畫（私人）').inputValue()!=='Private portfolio plan'||await page.getByLabel('預計總投入時數').inputValue()!=='4.5')throw Error('Optional context lost');
+ const saved=data.deals.find(d=>d.sponsor_id===luma.id);
+ if(saved.event_post_id||!saved.participation_goals.includes('portfolio')||data.base_price_rules.length!==1)throw Error('Optional context/pricing persistence failed');
+ await page.goto('http://127.0.0.1:5173/offers/new');
+ await page.getByRole('button',{name:'或手動輸入合作條件'}).click();
+ await page.getByLabel('產品名稱',{exact:true}).fill('Manual invitation');
+ if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='Manual invitation')throw Error('Manual entry unavailable');
+ if(errors.length)throw Error(errors.join('\n'));console.log('New-member offer workflow passed: brand creation, validation, write failure draft, post-save reload failure, no duplicate insertion, persisted update, progressive intake, existing-brand reuse, optional private context/pricing, manual entry.')
 }catch(e){console.log(JSON.stringify({url:page.url(),errors,body:await page.locator('body').innerText()}));throw e}finally{await browser.close()}
