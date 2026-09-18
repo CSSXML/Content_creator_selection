@@ -93,7 +93,7 @@ export function planExtraction(model,extraction,sponsors=[]){
  const matches=sponsors.filter(s=>canonical(s.name)===canonical(extraction.brand))
  const matched=matches.length===1?matches[0]:null
  if(!model.sponsor_id&&!present(model.brand_name)&&extraction.brand)patch.brand_name=extraction.brand
- if(extraction.brand&&model.sponsor_id&&sponsors.find(s=>s.id===model.sponsor_id)?.name!==extraction.brand)conflicts.push('sponsor_id')
+ if(extraction.brand&&model.sponsor_id&&canonical(sponsors.find(s=>s.id===model.sponsor_id)?.name)!==canonical(extraction.brand))conflicts.push('sponsor_id')
  if(!model.sponsor_id&&matched)patch.sponsor_id=matched.id
  return {patch,conflicts,newBrand:!model.sponsor_id&&!matched&&!matches.length?extraction.brand:null}
 }

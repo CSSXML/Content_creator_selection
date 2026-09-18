@@ -5,3 +5,5 @@
 @media(max-width:480px){.offer-extracted-grid{grid-template-columns:1fr}.offer-profile-grid{grid-template-columns:1fr}.offer-context-card{padding:18px}.offer-preview h3{font-size:22px}}
 
 .offer-brand{padding:18px 20px;border:1px solid var(--line);border-radius:12px;margin:24px 0}.offer-brand h3{margin:0}.offer-next{margin-top:18px}.offer-my-context>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;color:var(--green);padding:8px 0}.offer-my-context>summary:before{content:'▸'}.offer-my-context[open]>summary:before{content:'▾'}.offer-my-context>summary .eyebrow{flex-basis:100%;margin:0}.offer-my-context>summary>span:not(.eyebrow){font-size:20px;font-weight:600}.offer-my-context>summary small{color:var(--muted);font-weight:400}.offer-my-context .opportunity-panel{margin-top:20px}.offer-risk-section{padding-top:20px;margin-top:20px;border-top:0}
+
+.offer-brand-step{margin-bottom:28px;scroll-margin-top:20px}.offer-brand-results{display:flex;flex-wrap:wrap;gap:8px;max-height:220px;overflow:auto;margin:16px 0}.offer-brand-results [aria-pressed=true]{background:var(--green);color:white}

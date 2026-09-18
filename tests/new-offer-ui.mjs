@@ -22,86 +22,103 @@ await page.route('**/api/**',async route=>{
   await route.fulfill({json:result})
  }catch(e){await route.fulfill({status:400,json:{error:e.message}})}
 })
+let newOfferIndex=0
+async function newOffer(){
+ const name=['LumaSkin','NOMAD Travel','Mellow Studio','GlowHaus','Aura Studio','Bloom','LumaSkin','LumaSkin','LumaSkin'][newOfferIndex++];
+ await page.goto('http://127.0.0.1:5173/offers/new');
+ await page.getByRole('heading',{name:'這份邀約來自哪個品牌？'}).waitFor();
+ if(await page.locator('.offer-intake').isVisible())throw Error('Invitation shown before brand');
+ if(!await page.getByRole('button',{name:'繼續填寫邀約'}).isDisabled())throw Error('Can bypass brand');
+ const existing=data.sponsors.find(s=>s.name===name);
+ if(existing)await page.getByRole('button',{name,exact:true}).click();
+ else{
+  await page.getByRole('button',{name:'＋ 在這裡新增品牌'}).click();
+  await page.getByLabel('品牌名稱',{exact:false}).fill(name);
+  await page.getByRole('button',{name:'建立品牌',exact:true}).click();
+  await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();
+ }
+ await page.getByRole('button',{name:'繼續填寫邀約'}).click();
+}
+async function applyTerms(){
+ if(await page.locator('.offer-brand-mismatch').count())await page.locator('.offer-brand-mismatch').getByRole('button',{name:/保留/}).click();
+ await page.getByRole('button',{name:'確認並套用'}).click();
+}
+
 try{
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('heading',{name:'把品牌邀約交給 Counter'}).waitFor();
+ await newOffer();await page.getByRole('heading',{name:'把品牌邀約交給 Counter'}).waitFor();
  if(await page.locator('.offer-details,.offer-confirmation,.offer-my-context,.offer-evaluation').count())throw Error('Later stages compete with initial intake');
  if(await page.locator('.topbar a[href="/offers/new"]').count())throw Error('Duplicate topbar New Offer action');
  await page.screenshot({path:'z/new-offer-intake.png',fullPage:true});
- await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.locator('input[type=file]').setInputFiles({name:'brief.pdf',mimeType:'application/pdf',buffer:Buffer.from('fixture')});await page.getByRole('status').filter({hasText:'請複製 brief.pdf'}).waitFor();await page.locator('input[type=file]').setInputFiles({name:'brief.txt',mimeType:'text/plain',buffer:Buffer.from('產品名稱：文字文件')});if(await page.getByLabel('貼上的邀約內容').inputValue()!=='產品名稱：文字文件')throw Error('Text brief read failed');await page.getByRole('button',{name:'試用範例邀約'}).click();await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'整理完成 ✓'}).waitFor();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();if(await page.locator('.offer-preview .offer-extracted-grid dt').count()!==9)throw Error('Extraction preview count');await page.locator('.offer-preview').screenshot({path:'z/offer-extraction-preview.png'});await page.setViewportSize({width:390,height:844});await page.locator('.offer-preview').screenshot({path:'z/offer-extraction-mobile.png'});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Preview mobile overflow');await page.setViewportSize({width:1440,height:1000});await page.getByRole('button',{name:'確認並套用'}).click();
+ await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.locator('input[type=file]').setInputFiles({name:'brief.pdf',mimeType:'application/pdf',buffer:Buffer.from('fixture')});await page.getByRole('status').filter({hasText:'請複製 brief.pdf'}).waitFor();await page.locator('input[type=file]').setInputFiles({name:'brief.txt',mimeType:'text/plain',buffer:Buffer.from('產品名稱：文字文件')});if(await page.getByLabel('貼上的邀約內容').inputValue()!=='產品名稱：文字文件')throw Error('Text brief read failed');await page.getByRole('button',{name:'試用範例邀約'}).click();await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'整理完成 ✓'}).waitFor();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();if(await page.locator('.offer-preview .offer-extracted-grid dt').count()!==9)throw Error('Extraction preview count');await page.locator('.offer-preview').screenshot({path:'z/offer-extraction-preview.png'});await page.setViewportSize({width:390,height:844});await page.locator('.offer-preview').screenshot({path:'z/offer-extraction-mobile.png'});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Preview mobile overflow');await page.setViewportSize({width:1440,height:1000});await applyTerms();
  await page.locator('.offer-completeness').filter({hasText:'交付內容與數量'}).getByText('已確認',{exact:true}).waitFor();
  if(await page.getByLabel('品牌提案金額',{exact:true}).inputValue()!=='650')throw Error('Extraction failed');
- if(await page.getByLabel('品牌名稱',{exact:true}).inputValue()!=='LumaSkin')throw Error('Brand requires retyping');await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('status').filter({hasText:'還有 3 項疑點'}).waitFor();for(const key of ['counter_revision','counter_usage','counter_payment'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('heading',{name:'建議：談判',exact:false}).waitFor();
+ await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('status').filter({hasText:'還有 3 項疑點'}).waitFor();for(const key of ['counter_revision','counter_usage','counter_payment'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('heading',{name:'建議：談判',exact:false}).waitFor();
  await page.getByRole('heading',{name:'建議優先談這 3 件事'}).waitFor();await page.locator('.offer-evaluation').screenshot({path:'z/offer-evaluation.png'});if(await page.getByLabel('階段效益（0–10 分）').count())throw Error('Manual stage input remains');
  await page.getByLabel('產品名稱',{exact:true}).fill('保留草稿');if(await page.locator('.offer-recommendation').count())throw Error('Stale evaluation remains');
- await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.locator('.offer-conflict').filter({hasText:'產品名稱'}).waitFor();await page.getByRole('button',{name:'確認並套用'}).click();if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='保留草稿')throw Error('Extraction overwrote user value');
+ await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.locator('.offer-conflict').filter({hasText:'產品名稱'}).waitFor();await applyTerms();if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='保留草稿')throw Error('Extraction overwrote user value');
  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:1000});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Offer overflow '+width)}
  await page.screenshot({path:'z/offer-assistant-desktop.png',fullPage:true});await page.setViewportSize({width:390,height:844});await page.screenshot({path:'z/offer-assistant-mobile.png',fullPage:true});await page.setViewportSize({width:1440,height:1000});
  await page.getByLabel('提案幣別',{exact:true}).fill('');
- await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'請先建立品牌'}).first().waitFor();if(postAttempts)throw Error('Submitted without sponsor')
- await page.getByLabel('品牌名稱',{exact:true}).fill('新品牌');await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor()
  await page.getByLabel('產品名稱',{exact:true}).fill('新邀約');await page.getByLabel('品牌提案金額',{exact:true}).fill('12000');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'提案金額需指定幣別'}).first().waitFor();if(postAttempts)throw Error('Invalid offer submitted')
  await page.getByLabel('提案幣別',{exact:true}).fill('twd');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('alert').filter({hasText:'fixture write failure'}).first().waitFor();if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='新邀約')throw Error('Draft lost after rejected write')
  await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();if(['counter_revision','counter_usage','counter_payment'].some(k=>data.deals[0].risk_checks[k]!=='unknown')||data.deals[0].risk_flags.length)throw Error('Unknown terms saved as risks');if(data.deals.length!==1||postAttempts!==2)throw Error('Duplicate/missing offer')
  await page.getByLabel('產品名稱',{exact:true}).fill('更新邀約');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.getByRole('heading',{name:'更新邀約',exact:true}).waitFor();if(updates!==1||data.deals.length!==1||data.deals[0].proposed_currency!=='TWD')throw Error('Followup did not update same offer')
  await page.reload();await page.getByRole('heading',{name:'更新邀約',exact:true}).waitFor();
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/nomad-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/nomad-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
- if(await page.getByLabel('品牌名稱',{exact:true}).inputValue()!=='NOMAD Travel')throw Error('NOMAD brand missing');
+ await newOffer();await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/nomad-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/nomad-extraction.png'});await applyTerms();
+
  for(const key of ['counter_revision','counter_paid_usage','counter_exclusivity'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();
  if(await page.locator('[data-risk=counter_payment],[data-risk=counter_usage]').count())throw Error('NOMAD known terms shown as missing');
  await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('heading',{name:'建議優先談這 3 件事'}).waitFor();
- await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();
+
  await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.reload();await page.getByRole('heading',{name:'NOMAD Carry-On Pro',exact:true}).waitFor();
  if(await page.locator('[data-risk=counter_payment],[data-risk=counter_usage]').count())throw Error('NOMAD risks lost scope after reload');
  const nomad=data.deals.find(d=>d.product_name==='NOMAD Carry-On Pro');if(nomad.proposed_amount!==1200||!nomad.payment_terms.includes('45 days')||!nomad.license_duration.includes('six months'))throw Error('NOMAD saved data mismatch');
 
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/mellow-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 1',exact:true}).waitFor();
- await page.locator('.offer-preview').screenshot({path:'z/mellow-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
+ await newOffer();await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/mellow-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 1',exact:true}).waitFor();
+ await page.locator('.offer-preview').screenshot({path:'z/mellow-extraction.png'});await applyTerms();
  if(await page.getByLabel('修改次數',{exact:true}).inputValue()!=='2'||await page.getByLabel('交付日期',{exact:true}).inputValue()!=='2026-10-14')throw Error('Mellow extracted fields missing');
  if(await page.locator('.offer-risk-card').count()!==1)throw Error('Mellow has extra unknown risks');
  await page.locator('[data-risk=counter_paid_usage]').getByRole('heading',{name:'Paid advertising 授權條件未定'}).waitFor();await page.locator('[data-risk=counter_paid_usage]').getByRole('button',{name:'確認未知',exact:true}).click();await page.getByRole('button',{name:'評估這份邀約'}).click();await page.getByRole('heading',{name:'建議優先談這 1 件事'}).waitFor();
 
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/glowhaus-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 0',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/glowhaus-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
+ await newOffer();await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/glowhaus-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 0',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/glowhaus-extraction.png'});await applyTerms();
  if(await page.getByLabel('交付數量',{exact:true}).inputValue()!=='5'||await page.getByLabel('品牌提案金額',{exact:true}).inputValue()!=='1500'||await page.getByLabel('交付日期',{exact:true}).inputValue()!=='2026-11-05')throw Error('GlowHaus terms missing');
  if(await page.locator('.offer-risk-card').count())throw Error('GlowHaus deferred paid grant flagged');
- await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'GlowHaus Mini Light',exact:true}).waitFor();if(await page.locator('.offer-risk-card').count())throw Error('GlowHaus deferred authorization lost after reload');
+ await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'GlowHaus Mini Light',exact:true}).waitFor();if(await page.locator('.offer-risk-card').count())throw Error('GlowHaus deferred authorization lost after reload');
  const glow=data.deals.find(d=>d.product_name==='GlowHaus Mini Light');if(glow.ad_usage!==false||!glow.license_duration.includes('not currently authorized'))throw Error('GlowHaus authorization not persisted');
 
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/aura-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/aura-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
+ await newOffer();await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/aura-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'需要確認 3',exact:true}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/aura-extraction.png'});await applyTerms();
  if(await page.getByLabel('發布日期',{exact:true}).inputValue()!=='2026-11-13'||await page.getByLabel('交付日期',{exact:true}).inputValue()!==''||await page.getByLabel('修改次數',{exact:true}).inputValue()!=='1')throw Error('Aura dates/revisions misclassified');
  if(await page.locator('.offer-risk-card.high,[data-risk=counter_revision],[data-risk=counter_paid_usage]').count())throw Error('Aura partial terms marked missing/high risk');
  for(const key of ['counter_draft_timing','counter_revision_policy','counter_website'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();
- await page.getByLabel('產品名稱',{exact:true}).fill('Aura regression');await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'Aura regression',exact:true}).waitFor();
+ await page.getByLabel('產品名稱',{exact:true}).fill('Aura regression');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'Aura regression',exact:true}).waitFor();
  for(const key of ['counter_draft_timing','counter_revision_policy','counter_website'])await page.locator(`[data-risk=${key}]`).waitFor();
  const aura=data.deals.find(d=>d.product_name==='Aura regression');if(aura.delivery_date||aura.revision_limit!==1||aura.ad_usage!==false||!aura.other_requirements.includes('Revision policy:'))throw Error('Aura partial terms lost on save');
 
- await page.goto('http://127.0.0.1:5173/offers/new');await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/bloom-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'整理完成 ✓'}).waitFor();await page.locator('.offer-preview').getByText('TikTok （部分明確）',{exact:false}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/bloom-extraction.png'});await page.getByRole('button',{name:'確認並套用'}).click();
+ await newOffer();await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();await page.getByLabel('貼上的邀約內容').fill(readFileSync(new URL('./fixtures/bloom-invitation.txt',import.meta.url),'utf8'));await page.getByRole('button',{name:'整理合作條件',exact:true}).click();await page.getByRole('heading',{name:'整理完成 ✓'}).waitFor();await page.locator('.offer-preview').getByText('TikTok （部分明確）',{exact:false}).waitFor();await page.locator('.offer-preview').screenshot({path:'z/bloom-extraction.png'});await applyTerms();
  if(await page.getByLabel('平台',{exact:true}).inputValue()!=='Instagram')throw Error('Bloom possible TikTok promoted to confirmed');if(await page.locator('[data-risk=counter_usage]').count())throw Error('Bloom known sharing marked missing');
  for(const key of ['counter_platform','counter_format','counter_posting','counter_sharing','counter_exclusivity'])await page.locator(`[data-risk=${key}]`).waitFor();
- await page.getByLabel('提案幣別',{exact:true}).fill('USD');await page.getByLabel('產品名稱',{exact:true}).fill('Bloom regression');await page.getByRole('button',{name:'建立品牌',exact:true}).click();await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'Bloom regression',exact:true}).waitFor();
+ await page.getByLabel('提案幣別',{exact:true}).fill('USD');await page.getByLabel('產品名稱',{exact:true}).fill('Bloom regression');await page.getByRole('button',{name:'儲存並重新評分'}).click();await page.waitForURL(/\/offers\/[0-9a-f-]+$/);await page.getByRole('alert').filter({hasText:'案件已寫入資料庫，不需重複新增'}).waitFor();await page.reload();await page.getByRole('heading',{name:'Bloom regression',exact:true}).waitFor();
  if(await page.getByLabel('平台',{exact:true}).inputValue()!=='Instagram')throw Error('Bloom platform confidence lost after reload');for(const key of ['counter_platform','counter_sharing','counter_exclusivity'])await page.locator(`[data-risk=${key}]`).waitFor();
 
- // Existing brand recognition, duplicate prevention, private optional context and reload.
+
+ // Existing brand, no duplicate creation, back navigation and mismatch handling.
  const brandCount=data.sponsors.length;
- await page.goto('http://127.0.0.1:5173/offers/new');
- await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();
- await page.getByRole('button',{name:'試用範例邀約'}).click();
- await page.getByRole('button',{name:'整理合作條件',exact:true}).click();
- await page.getByRole('button',{name:'確認並套用'}).click();
- await page.getByLabel('品牌名稱',{exact:true}).fill('LumaSkin');
- await page.getByRole('button',{name:'建立品牌',exact:true}).click();
- await page.getByRole('alert').filter({hasText:'品牌已建立，但清單重新載入失敗'}).waitFor();
- stateFailures=0;
+ await newOffer();
  const luma=data.sponsors.find(s=>s.name==='LumaSkin');
- await page.goto('http://127.0.0.1:5173/offers/new');
  await page.getByRole('button',{name:'貼上邀約內容',exact:true}).click();
  await page.getByRole('button',{name:'試用範例邀約'}).click();
+ const invitation=await page.getByLabel('貼上的邀約內容').inputValue();
  await page.getByRole('button',{name:'整理合作條件',exact:true}).click();
- await page.getByRole('button',{name:'確認並套用'}).click();
- if(await page.getByLabel('合作廠商',{exact:false}).inputValue()!==luma.id)throw Error('Existing brand not linked');
+ if(await page.locator('.offer-brand-mismatch').count())throw Error('Matching brand prompted');
+ await applyTerms();
+ await page.getByRole('button',{name:'更換品牌',exact:true}).click();
  await page.getByRole('button',{name:'＋ 在這裡新增品牌'}).click();
- await page.getByLabel('品牌名稱',{exact:true}).fill(' lumaskin ');
+ await page.getByLabel('品牌名稱',{exact:false}).fill(' lumaskin ');
  await page.getByRole('button',{name:'建立品牌',exact:true}).click();
- if(data.sponsors.length!==brandCount+1)throw Error('Duplicate existing brand');
+ if(data.sponsors.length!==brandCount)throw Error('Duplicate existing brand');
+ await page.getByRole('button',{name:'繼續填寫邀約'}).click();
+ await page.getByRole('button',{name:'返回邀約'}).click();
+ if(await page.getByLabel('貼上的邀約內容').inputValue()!==invitation)throw Error('Back navigation lost invitation');
  if(await page.locator('.offer-my-context').getAttribute('open')!==null)throw Error('Context should be optional and collapsed');
  for(const key of ['counter_revision','counter_usage','counter_payment'])await page.locator(`[data-risk=${key}]`).getByRole('button',{name:'確認未知',exact:true}).click();
  await page.getByRole('button',{name:'評估這份邀約'}).click();
@@ -122,9 +139,9 @@ try{
  await page.reload();
  await page.locator('.offer-my-context>summary').click();
  if(await page.getByLabel('我的創作計畫（私人）').inputValue()!=='Private portfolio plan'||await page.getByLabel('預計總投入時數').inputValue()!=='4.5')throw Error('Optional context lost');
- const saved=data.deals.find(d=>d.sponsor_id===luma.id);
+ const saved=data.deals.findLast(d=>d.sponsor_id===luma.id);
  if(saved.event_post_id||!saved.participation_goals.includes('portfolio')||data.base_price_rules.length!==1)throw Error('Optional context/pricing persistence failed');
- await page.goto('http://127.0.0.1:5173/offers/new');
+ await newOffer();
  await page.getByRole('button',{name:'或手動輸入合作條件'}).click();
  await page.getByLabel('產品名稱',{exact:true}).fill('Manual invitation');
  if(await page.getByLabel('產品名稱',{exact:true}).inputValue()!=='Manual invitation')throw Error('Manual entry unavailable');
