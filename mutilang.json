@@ -1285,7 +1285,18 @@
       "共創／內容類型（選填）": "共創／內容類型（選填）",
       "查看活動與參與創作者": "查看活動與參與創作者",
       "活動連結僅供共創與活動經驗貼文使用。": "活動連結僅供共創與活動經驗貼文使用。",
-      "重新整理": "重新整理"
+      "重新整理": "重新整理",
+      "分享活動": "分享活動",
+      "尋找創作者": "尋找創作者",
+      "分享體驗": "分享體驗",
+      "分享合作經驗、報價、條件與協商心得。": "分享合作經驗、報價、條件與協商心得。",
+      "探索並分享創作者活動與機會。": "探索並分享創作者活動與機會。",
+      "尋找一起參加活動、拍攝內容或合作創作的夥伴。": "尋找一起參加活動、拍攝內容或合作創作的夥伴。",
+      "分享活動實際體驗，幫助其他創作者了解活動。": "分享活動實際體驗，幫助其他創作者了解活動。",
+      "還沒有合作與報價討論，分享你的第一則經驗。": "還沒有合作與報價討論，分享你的第一則經驗。",
+      "還沒有活動與機會，分享值得參加的活動吧。": "還沒有活動與機會，分享值得參加的活動吧。",
+      "還沒有共創貼文，分享你想找的夥伴與創作點子。": "還沒有共創貼文，分享你想找的夥伴與創作點子。",
+      "還沒有活動經驗，分享你參加後的收穫與心得。": "還沒有活動經驗，分享你參加後的收穫與心得。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2571,7 +2582,18 @@
       "共創／內容類型（選填）": "Collaboration / content type (optional)",
       "查看活動與參與創作者": "View event and participating creators",
       "活動連結僅供共創與活動經驗貼文使用。": "Event links are available for collaboration and event experience posts only.",
-      "重新整理": "Refresh"
+      "重新整理": "Refresh",
+      "分享活動": "Share an event",
+      "尋找創作者": "Find creators",
+      "分享體驗": "Share experience",
+      "分享合作經驗、報價、條件與協商心得。": "Share collaboration experiences, pricing, terms, and negotiation insights.",
+      "探索並分享創作者活動與機會。": "Discover and share creator events and opportunities.",
+      "尋找一起參加活動、拍攝內容或合作創作的夥伴。": "Find creators to attend events, shoot content, or collaborate with.",
+      "分享活動實際體驗，幫助其他創作者了解活動。": "Share what an event was actually like and help other creators understand the experience.",
+      "還沒有合作與報價討論，分享你的第一則經驗。": "No deal discussions yet. Share your first collaboration insight.",
+      "還沒有活動與機會，分享值得參加的活動吧。": "No events yet. Share an opportunity worth attending.",
+      "還沒有共創貼文，分享你想找的夥伴與創作點子。": "No collaboration posts yet. Describe who you would like to create with.",
+      "還沒有活動經驗，分享你參加後的收穫與心得。": "No event experiences yet. Share what you learned from attending."
     }
   }
 }

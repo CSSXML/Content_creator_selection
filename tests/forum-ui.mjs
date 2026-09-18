@@ -28,8 +28,8 @@ await page.route('**/api/**',async route=>{
  await route.fulfill({json:data})
 })
 try{
- await page.goto('http://127.0.0.1:5173/community/discussions')
- await page.getByRole('button',{name:'發布貼文',exact:true}).click()
+ await page.goto('http://127.0.0.1:5173/community/discussions?category=experience')
+ await page.getByRole('button',{name:'分享體驗',exact:true}).click()
  await page.locator('form').filter({has:page.getByLabel('貼文標題')}).getByText('交流角色（輔助資訊）',{exact:true}).click()
  await page.getByRole('checkbox',{name:/UGC/}).check();await page.getByRole('checkbox',{name:/KOC/}).check()
  await page.getByLabel('品牌名稱（選填）').fill('Brand A');await page.getByLabel('活動名稱（選填）').fill('秋季體驗會');await page.getByLabel('活動形式',{exact:true}).selectOption('offline')
@@ -44,7 +44,7 @@ try{
  await page.getByRole('button',{name:'保存貼文'}).click()
  await page.getByRole('heading',{name:'週末台北品牌活動，有人一起去嗎？'}).waitFor()
  assert.deepEqual(posts[0].creator_roles,['UGC','KOC']);assert.equal(posts[0].brand_name,'Brand A')
- await page.getByLabel('搜尋品牌').fill('Brand A');await page.getByLabel('搜尋活動').fill('秋季');await page.getByText('角色篩選（選用）',{exact:true}).click();await page.getByLabel('發文者角色').selectOption('KOL');await page.getByLabel('篩選活動形式').selectOption('offline');await page.getByRole('button',{name:'套用篩選'}).click();await page.getByText('沒有符合條件的貼文，試試清除篩選。').waitFor()
+ await page.getByLabel('搜尋活動').fill('秋季');await page.getByLabel('發文者角色').selectOption('KOL');await page.getByLabel('篩選活動形式').selectOption('offline');await page.getByRole('button',{name:'套用篩選'}).click();await page.getByText('沒有符合條件的貼文，試試清除篩選。').waitFor()
  await page.getByLabel('發文者角色').selectOption('UGC');await page.getByRole('button',{name:'套用篩選'}).click();await page.getByRole('heading',{name:'週末台北品牌活動，有人一起去嗎？'}).waitFor();await page.getByRole('button',{name:'清除篩選'}).click()
  assert.equal(await page.getByRole('button',{name:/有興趣/}).count(),0)
  await page.getByRole('button',{name:'查看討論'}).click()
@@ -59,8 +59,8 @@ try{
  await page.getByRole('status').filter({hasText:'檢舉已送交管理員'}).waitFor()
  await mkdir('z/forum-ui',{recursive:true})
  for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);if(width===390||width===1440)await page.screenshot({path:`z/forum-ui/forum-${width}.png`,fullPage:true})}
- await page.getByRole('button',{name:'編輯',exact:true}).click();await page.locator('form').filter({has:page.getByLabel('貼文標題')}).getByText('交流角色（輔助資訊）',{exact:true}).click();assert.equal(await page.getByRole('checkbox',{name:/UGC/}).first().isChecked(),true);assert.equal(await page.getByLabel('品牌名稱（選填）').inputValue(),'Brand A');assert.equal(await page.getByLabel('貼文分類').isDisabled(),true);await page.getByLabel('貼文標題').fill('參加後心得');await page.getByRole('button',{name:'保存貼文'}).click();await page.getByRole('heading',{name:'參加後心得'}).waitFor()
- page.on('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'刪除',exact:true}).click();await page.getByText('還沒有貼文，分享第一則合作經驗或活動資訊吧。').waitFor()
+ await page.getByRole('button',{name:'編輯',exact:true}).click();await page.locator('form').filter({has:page.getByLabel('貼文標題')}).getByText('交流角色（輔助資訊）',{exact:true}).click();assert.equal(await page.getByRole('checkbox',{name:/UGC/}).first().isChecked(),true);assert.equal(await page.getByLabel('品牌名稱（選填）').inputValue(),'Brand A');assert.equal(await page.getByLabel('貼文分類').isDisabled(),false);await page.getByLabel('貼文標題').fill('參加後心得');await page.getByRole('button',{name:'保存貼文'}).click();await page.getByRole('heading',{name:'參加後心得'}).waitFor()
+ page.on('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'刪除',exact:true}).click();await page.getByText('還沒有活動經驗，分享你參加後的收穫與心得。').waitFor()
  actor.role='admin';actor.env_admin=true;await page.goto('http://127.0.0.1:5173/admin/community');await page.getByText('待查核活動',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'發布貼文',exact:true}).count(),0);await page.getByRole('button',{name:'隱藏貼文並結案'}).click();await page.getByText('目前沒有待處理檢舉。').waitFor()
- assert.equal(errors.length,0,errors.join('\n'));console.log('PASS: forum create/retry, self-declared roles, brand/event/role filters, independent comment roles, attendance loaded on discussion, report, edit persistence, deletion, moderation and responsive layout. Mock API only.')
+ assert.equal(errors.length,0,errors.join('\n'));console.log('PASS: forum create/retry, self-declared roles, brand/event/role filters, independent comment roles, no attendance controls, report, edit persistence, deletion, moderation and responsive layout. Mock API only.')
 }finally{await browser.close()}
