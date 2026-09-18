@@ -1296,7 +1296,24 @@
       "還沒有合作與報價討論，分享你的第一則經驗。": "還沒有合作與報價討論，分享你的第一則經驗。",
       "還沒有活動與機會，分享值得參加的活動吧。": "還沒有活動與機會，分享值得參加的活動吧。",
       "還沒有共創貼文，分享你想找的夥伴與創作點子。": "還沒有共創貼文，分享你想找的夥伴與創作點子。",
-      "還沒有活動經驗，分享你參加後的收穫與心得。": "還沒有活動經驗，分享你參加後的收穫與心得。"
+      "還沒有活動經驗，分享你參加後的收穫與心得。": "還沒有活動經驗，分享你參加後的收穫與心得。",
+      "社群交流參考": "社群交流參考",
+      "正在查詢品牌討論…": "正在查詢品牌討論…",
+      "目前無法載入社群討論，不影響你的評估。": "目前無法載入社群討論，不影響你的評估。",
+      "選擇品牌後，可查看相關社群討論。": "選擇品牌後，可查看相關社群討論。",
+      "{0} 則創作者討論提及 {1}。": "{0} 則創作者討論提及 {1}。",
+      "目前還沒有關於這個品牌的創作者討論。": "目前還沒有關於這個品牌的創作者討論。",
+      "查看相關討論": "查看相關討論",
+      "詢問社群": "詢問社群",
+      "向社群分享合作經驗": "向社群分享合作經驗",
+      "分享為選填；請先儲存私人案件的修改。下一步可選擇與編輯分享內容，不會自動發布。": "分享為選填；請先儲存私人案件的修改。下一步可選擇與編輯分享內容，不會自動發布。",
+      "選擇要公開的合作條件": "選擇要公開的合作條件",
+      "只有勾選的條件會加入貼文。請核對並移除敏感資訊；私人原文、聯絡資料與評估不會帶入。": "只有勾選的條件會加入貼文。請核對並移除敏感資訊；私人原文、聯絡資料與評估不會帶入。",
+      "分享{0}": "分享{0}",
+      "沒有預填合作條件，請自行撰寫貼文。": "沒有預填合作條件，請自行撰寫貼文。",
+      "公開內容預覽": "公開內容預覽",
+      "此草稿只暫存在目前頁面，重新整理或離開後不會保留。": "此草稿只暫存在目前頁面，重新整理或離開後不會保留。",
+      "品牌精確篩選需要品牌與合作報價分類。": "品牌精確篩選需要品牌與合作報價分類。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2593,7 +2610,24 @@
       "還沒有合作與報價討論，分享你的第一則經驗。": "No deal discussions yet. Share your first collaboration insight.",
       "還沒有活動與機會，分享值得參加的活動吧。": "No events yet. Share an opportunity worth attending.",
       "還沒有共創貼文，分享你想找的夥伴與創作點子。": "No collaboration posts yet. Describe who you would like to create with.",
-      "還沒有活動經驗，分享你參加後的收穫與心得。": "No event experiences yet. Share what you learned from attending."
+      "還沒有活動經驗，分享你參加後的收穫與心得。": "No event experiences yet. Share what you learned from attending.",
+      "社群交流參考": "Community context",
+      "正在查詢品牌討論…": "Checking brand discussions…",
+      "目前無法載入社群討論，不影響你的評估。": "Community discussions are unavailable right now. Your evaluation is unaffected.",
+      "選擇品牌後，可查看相關社群討論。": "Select a brand to view related community discussions.",
+      "{0} 則創作者討論提及 {1}。": "{0} creator discussions mention {1}.",
+      "目前還沒有關於這個品牌的創作者討論。": "No creator discussions about this brand yet.",
+      "查看相關討論": "View related discussions",
+      "詢問社群": "Ask the community",
+      "向社群分享合作經驗": "Share experience with the community",
+      "分享為選填；請先儲存私人案件的修改。下一步可選擇與編輯分享內容，不會自動發布。": "Sharing is optional. Save private offer changes first. You can select and edit what to share next; nothing is published automatically.",
+      "選擇要公開的合作條件": "Choose offer terms to share",
+      "只有勾選的條件會加入貼文。請核對並移除敏感資訊；私人原文、聯絡資料與評估不會帶入。": "Only checked terms are added to the post. Review and remove sensitive information. Private source text, contact details and evaluations are not copied.",
+      "分享{0}": "Share {0}",
+      "沒有預填合作條件，請自行撰寫貼文。": "No offer terms are prefilled. Write your own post.",
+      "公開內容預覽": "Public content preview",
+      "此草稿只暫存在目前頁面，重新整理或離開後不會保留。": "This draft is temporary and is not retained after refresh or leaving the page.",
+      "品牌精確篩選需要品牌與合作報價分類。": "Exact brand filtering requires a brand and Deals & Pricing."
     }
   }
 }

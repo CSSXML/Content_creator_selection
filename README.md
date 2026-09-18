@@ -1,3 +1,9 @@
+## MY DEALS ↔ COMMUNITY：選擇性分享與品牌討論
+
+私人邀約／評估下方新增輕量「社群交流參考」，顯示同品牌真實公開討論數，並可前往合作與報價分類。沒有討論時可僅帶入品牌詢問社群；選擇分享經驗則進入既有貼文編輯器，核對、編輯並勾選要分享的條件後才發布。私人原文、聯絡資料、評估與備註不會自動帶入，沒有來源案件公開關聯。兩個主區域維持獨立。
+
+**尚未部署或操作正式資料庫。** 完成 007–011 後，上線前執行根目錄 [012_deal_community_context.sql](012_deal_community_context.sql)，與 `migrations/012_deal_community_context.sql` 相同。僅增加公開品牌名稱比對函式／索引及 RPC 行為，不新增品牌實體、來源案件欄位或變更資料。完整變更與隱私驗證見 [docs/deal-community-integration.md](docs/deal-community-integration.md)。
+
 ## Round 2：活動參與意願與一起創作
 
 活動頁與活動討論新增 Interested／Going，可切換或移除，並顯示真實計數及主動公開狀態的創作者暱稱、本次 UGC／KOC／KOL 角色。舊有興趣紀錄保留計數，重新選擇前不公開會員名單。

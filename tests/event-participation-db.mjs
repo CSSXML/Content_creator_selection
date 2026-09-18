@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 const migration=n=>readFileSync(`migrations/${n}.sql`,'utf8').replace(/^begin;\s*/,'').replace(/commit;\s*$/,'')
-const upgrade=migration('011_event_participation')
+const upgrade=migration('011_event_participation')+'\n'+migration('012_deal_community_context')
 const input=`begin;
 ${['007_creator_forum','008_creator_roles','009_event_collaboration','010_community_structure'].map(migration).join('\n')}
 create temp table participation_fixture(a uuid,b uuid,event uuid);

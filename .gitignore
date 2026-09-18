@@ -37,3 +37,6 @@ test-results/
 
 !migrations/011_event_participation.sql
 !011_event_participation.sql
+
+!migrations/012_deal_community_context.sql
+!012_deal_community_context.sql
