@@ -209,3 +209,19 @@ Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若�
 此入口直接比對伺服器環境變數，使用 Cloudflare 限流及一小時 HttpOnly、Secure（HTTPS）、SameSite=Strict 簽章 cookie。更換任一環境變數會使既有管理者憑證失效；登出會清除 cookie。它只開放管理功能，不建立或冒用 Supabase 會員 session，也不開放個人案件操作。
 
 登入後先進入 Supabase 狀態頁。維護增補以保留的系統識別碼 `00000000-0000-4000-8000-000000000000` 記錄環境變數管理者。會員新增、停用、重寄及系統評分寫入，仍要求 `admin` 與 `login_accounts.username` 對應至現有且啟用的 admin profile，以保留正確的外鍵與操作者紀錄。因此請使用既有管理者帳號作為 `admin`。此方式不會自動新增、清空或重設資料庫。
+
+## Round 5 demo golden path
+
+Use an existing demo/test member account and fictitious brand details; never paste real private information for a public demo.
+
+1. MY DEALS → New offer: select or create a Brand Contact inline.
+2. Continue to invitation → Paste invitation → Try an example invitation → Extract. If the example names another brand, explicitly Keep the selected brand or Change it.
+3. Review the extracted terms. Confirm missing information as unknown where appropriate; do not invent terms.
+4. Optionally open My Context for private goals, pricing and planned hours. Evaluate, then Save and re-score.
+5. Ask the community: only the brand name carries over to a Deals & Pricing draft. Write your own question; nothing publishes automatically.
+6. Share experience: every term starts unchecked. Select only the intended public fields and review the public preview. Unchecking removes the field immediately. Publish only after reviewing the preview.
+7. Read the resulting discussion as another test member. Private invitation text, contact information, evaluation and unselected terms must be absent.
+
+Public duration presentation separates explicit paid-advertising non-authorization from duration. Missing duration is not unlimited. Legacy public text is formatted for display without rewriting saved posts.
+
+Local verification: `npm run check`, then with `npm run dev -- --port 5173` running, execute `node tests/brand-first-ui.mjs`, `node tests/new-offer-ui.mjs`, `node tests/deal-community-ui.mjs`, `node tests/community-navigation-ui.mjs`, `node tests/forum-ui.mjs`, and `node tests/review-ui.mjs`. Browser scripts intercept API calls and do not write live data.

@@ -1344,7 +1344,17 @@
       "搜尋你的品牌聯絡人…": "搜尋你的品牌聯絡人…",
       "沒有符合的品牌，可以在下方新增。": "沒有符合的品牌，可以在下方新增。",
       "聯絡電子郵件（選填）": "聯絡電子郵件（選填）",
-      "請填寫品牌名稱及有效的電子郵件（或留空）。": "請填寫品牌名稱及有效的電子郵件（或留空）。"
+      "請填寫品牌名稱及有效的電子郵件（或留空）。": "請填寫品牌名稱及有效的電子郵件（或留空）。",
+      "付費廣告授權": "付費廣告授權",
+      "未註明": "未註明",
+      "發布後，所有登入會員會看到以下內容。": "發布後，所有登入會員會看到以下內容。",
+      "撰寫內容或勾選要分享的條件，預覽就會出現在這裡。": "撰寫內容或勾選要分享的條件，預覽就會出現在這裡。",
+      "只帶入品牌名稱，問題由你撰寫。": "只帶入品牌名稱，問題由你撰寫。",
+      "繼續檢視邀約": "繼續檢視邀約",
+      "在新增邀約中選擇或建立品牌，接著貼上 Email、DM 或合作 Brief，整理合作條件。": "在新增邀約中選擇或建立品牌，接著貼上 Email、DM 或合作 Brief，整理合作條件。",
+      "從新增邀約開始：選擇品牌、整理條件、確認疑點，再依你的標準評估。": "從新增邀約開始：選擇品牌、整理條件、確認疑點，再依你的標準評估。",
+      "私人評估，選擇性交流": "私人評估，選擇性交流",
+      "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。": "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2689,7 +2699,17 @@
       "搜尋你的品牌聯絡人…": "Search your brand contacts…",
       "沒有符合的品牌，可以在下方新增。": "No matching brands. Add a new one below.",
       "聯絡電子郵件（選填）": "Contact email (optional)",
-      "請填寫品牌名稱及有效的電子郵件（或留空）。": "Enter a brand name and a valid email address, or leave email blank."
+      "請填寫品牌名稱及有效的電子郵件（或留空）。": "Enter a brand name and a valid email address, or leave email blank.",
+      "付費廣告授權": "Paid advertising authorization",
+      "未註明": "Not specified",
+      "發布後，所有登入會員會看到以下內容。": "After publishing, all signed-in members will see the content below.",
+      "撰寫內容或勾選要分享的條件，預覽就會出現在這裡。": "Write your post or select terms to see what will be shared.",
+      "只帶入品牌名稱，問題由你撰寫。": "Only the brand name is carried over. Write your own question.",
+      "繼續檢視邀約": "Continue review",
+      "在新增邀約中選擇或建立品牌，接著貼上 Email、DM 或合作 Brief，整理合作條件。": "Select or create a Brand Contact inside New offer, then paste the email, DM, or brief to organize the terms.",
+      "從新增邀約開始：選擇品牌、整理條件、確認疑點，再依你的標準評估。": "Start with New offer: choose a brand, review the terms, confirm uncertainties, then evaluate using your own standards.",
+      "私人評估，選擇性交流": "Private decisions, intentional sharing",
+      "在私人工作空間評估邀約；到社群詢問品牌經驗，或自行選擇要公開的合作資訊。": "Evaluate offers in your private workspace. Ask the Community about a brand, or choose which collaboration details to share."
     }
   }
 }

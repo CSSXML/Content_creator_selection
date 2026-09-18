@@ -14,9 +14,33 @@ export function offerShareCopy(model={},contact={}){
   return value?[{key,label,value,selected:false}]:[]
  })}
 }
+// Presentation uses only the selected public copy, never the private source model.
 export function sharedPostContent(body,fields=[],translate=k=>k){
  const allowed=new Map(shareFields)
- return [body.trim(),...fields.filter(f=>f.selected&&allowed.has(f.key)&&f.value.trim()).map(f=>`${translate(allowed.get(f.key))}: ${f.value.trim()}`)].filter(Boolean).join('\n\n')
+ const chosen=fields.filter(f=>f.selected&&allowed.has(f.key)&&f.value.trim())
+ const values=new Map(chosen.map(f=>[f.key,f.value.trim()]))
+ const rows=[]
+ for(const field of chosen){
+  const value=field.value.trim()
+  if(field.key==='proposed_currency'&&values.has('proposed_amount'))continue
+  if(field.key==='proposed_amount'&&values.has('proposed_currency')){
+   const currency=values.get('proposed_currency')
+   const number=Number(value)
+   const amount=/^\d+(?:\.\d+)?$/.test(value)&&Number.isFinite(number)?number.toLocaleString('en-US',{maximumFractionDigits:20}):value
+   rows.push([translate('報酬'),(currency==='USD'?'$':'')+amount+' '+currency]);continue
+  }
+  if(field.key==='license_duration'){
+   const lines=value.split(/\n/),authorization=[],duration=[]
+   for(const line of lines){
+    if(/^\s*(?:Paid|Paid advertising|廣告使用)\s*[:：]\s*(?:not (?:currently )?authorized|not permitted|未授權|不允許)\s*[.!。]?\s*$/i.test(line))authorization.push(line.replace(/^[^:：]+[:：]\s*/,''))
+    else if(line.trim())duration.push(line.trim())
+   }
+   if(authorization.length)rows.push([translate('付費廣告授權'),authorization.join(' · ')])
+   rows.push([translate(allowed.get(field.key)),duration.join('\n')||translate('未註明')]);continue
+  }
+  rows.push([translate(allowed.get(field.key)),value])
+ }
+ return [body.trim(),...rows.map(([label,value])=>label+': '+value)].filter(Boolean).join('\n\n')
 }
 // Single-use, owner-bound memory handoff. No offer IDs, URL terms, local/session storage.
 let pending=null

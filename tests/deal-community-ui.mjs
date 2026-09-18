@@ -30,10 +30,19 @@ const page=await member(owner),other=await member(otherId)
 const button=(key)=>page.getByRole('button',{name:t(key),exact:true}),context=()=>page.getByRole('complementary',{name:'Community context',exact:true})
 try{
  await page.goto(base+'/offers/'+offerId);await context().getByText('3 creator discussions mention Luma Hydration.',{exact:true}).waitFor();await context().getByRole('link',{name:/View related discussions/}).click();await page.getByRole('heading',{name:'Existing discussion 0'}).waitFor();assert.equal(await page.getByLabel('Search brands',{exact:true}).inputValue(),'Luma Hydration');assert.equal(await page.locator('.forum-post').count(),3)
+ await page.goto(base+'/offers/'+offerId);await context().getByRole('button',{name:/Ask the community/}).click();await page.getByLabel('Post title',{exact:true}).waitFor();assert.equal(await page.locator('.share-field').count(),0);assert.equal(await page.getByLabel('Your post',{exact:true}).inputValue(),'');
  await page.goto(base+'/offers/'+offerId);await button('向社群分享合作經驗').click();await page.getByRole('heading',{name:'Choose offer terms to share'}).waitFor();assert.equal(await page.getByLabel(t('貼文分類'),{exact:true}).inputValue(),'pricing');assert.equal(await page.getByLabel('Brand name (optional)',{exact:true}).inputValue(),'Luma Hydration')
  assert.equal(await page.getByLabel('Post title',{exact:true}).inputValue(),'');assert.equal(await page.getByLabel('Your post',{exact:true}).inputValue(),'');assert.equal(await page.locator('.share-review input[type=checkbox]:checked').count(),0);assert.equal(published.length,0)
  const content=await page.locator('body').innerText();for(const secret of ['SECRET','private@example.test','5551234567',offerId,contactId])assert.equal(content.includes(secret),false)
  assert.equal(new URL(page.url()).search.includes(offerId),false)
+ // Preview reacts to each explicit selection; amount/currency never imply one another.
+ await page.getByRole('checkbox',{name:'Share '+t('提案金額'),exact:true}).check();
+ await page.getByRole('checkbox',{name:'Share '+t('幣別'),exact:true}).check();
+ await page.locator('.public-preview').getByText('$1,250 USD',{exact:true}).waitFor();
+ await page.getByRole('checkbox',{name:'Share '+t('幣別'),exact:true}).uncheck();
+ assert.equal((await page.locator('.public-preview').innerText()).includes('USD'),false);
+ await page.getByRole('checkbox',{name:'Share '+t('提案金額'),exact:true}).uncheck();
+ assert.equal((await page.locator('.public-preview').innerText()).includes('1250'),false);
  await page.getByLabel('Platform',{exact:true}).fill('TikTok');await page.getByRole('checkbox',{name:'Share Platform',exact:true}).check()
  await page.getByRole('checkbox',{name:'Share '+t('授權期限'),exact:true}).check();await page.getByLabel(t('授權期限'),{exact:true}).fill('')
  await page.getByLabel('Post title',{exact:true}).fill('My reviewed experience');await page.getByLabel('Your post',{exact:true}).fill('I clarified the scope before agreeing.')

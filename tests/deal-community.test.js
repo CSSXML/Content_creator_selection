@@ -28,3 +28,30 @@ describe('explicit community share boundary',()=>{
   expect(forumSchemas.list.safeParse({brand:'Brand',brand_exact:true,category:'event'}).success).toBe(false)
  })
 })
+
+describe('public term presentation',()=>{
+ it('combines compensation only when both fields were explicitly selected',()=>{
+  const fields=offerShareCopy({proposed_amount:750,proposed_currency:'USD'},{}).fields
+  fields[0].selected=true
+  expect(sharedPostContent('',fields)).toBe('提案金額: 750')
+  fields[1].selected=true
+  expect(sharedPostContent('',fields)).toBe('報酬: $750 USD')
+  fields[0].selected=false
+  expect(sharedPostContent('',fields)).toBe('幣別: USD')
+  fields[1].selected=false
+  expect(sharedPostContent('',fields)).toBe('')
+ })
+ it('separates explicit paid authorization from duration without changing the source',()=>{
+  const model={license_duration:'Paid: not currently authorized',payment_terms:'30 days',license_media:['Instagram']}
+  const fields=offerShareCopy(model,{}).fields
+  fields.find(f=>f.key==='license_duration').selected=true
+  const text=sharedPostContent('',fields)
+  expect(text).toBe('付費廣告授權: not currently authorized\n\n授權期限: 未註明')
+  expect(text).not.toContain('30 days');expect(text).not.toContain('Instagram')
+  expect(model.license_duration).toBe('Paid: not currently authorized')
+  fields.find(f=>f.key==='license_duration').value='Organic: 90 days\nPaid: not currently authorized'
+  expect(sharedPostContent('',fields)).toContain('授權期限: Organic: 90 days')
+  fields.find(f=>f.key==='license_duration').selected=false
+  expect(sharedPostContent('',fields)).toBe('')
+ })
+})
