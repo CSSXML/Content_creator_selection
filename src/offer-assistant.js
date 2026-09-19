@@ -30,6 +30,8 @@ Best,
 Emily
 Partnerships Team
 LumaSkin`
+// Fictional pitch-demo invitation; unknown terms intentionally remain unknown.
+export const solaraDemoInvitation=sampleInvitation.replaceAll('LumaSkin','Solara Skin').replace('$650','$750')
 export const present=v=>v!==null&&v!==undefined&&(typeof v!=='string'||v.trim()!=='')&&(!Array.isArray(v)||v.length>0)
 const normalize=text=>text.replace(/[’‘]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ').trim()
 export const isDemoInvitation=text=>normalize(text||'')===normalize(sampleInvitation)

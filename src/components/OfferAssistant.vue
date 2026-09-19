@@ -1,7 +1,7 @@
 <script setup>
 import {t as _t,formatSystemMessage} from '../localization.js'
 import {ref,computed,watch,nextTick} from 'vue'
-import {extractInvitation,sampleInvitation,termGroups,present,missingFields,planExtraction,uncertainTerms} from '../offer-assistant.js'
+import {extractInvitation,sampleInvitation,solaraDemoInvitation,termGroups,present,missingFields,planExtraction,uncertainTerms} from '../offer-assistant.js'
 import {normalizeOffer,offerSummary} from '../normalized-offer.js'
 import {generateOfferRisks} from '../offer-risk-engine.js'
 import {evaluateOffer,creatorContext,demoCreatorContext} from '../offer-evaluation.js'
@@ -20,6 +20,9 @@ const mismatchKey=computed(()=>JSON.stringify([props.model.sponsor_id,preview.va
 const needsBrandConfirmation=computed(()=>brandMismatch.value&&brandAcknowledged.value!==mismatchKey.value)
 async function changeBrand(){brandStep.value=true;await nextTick();scrollTo('.offer-brand-step')}
 async function continueInvitation(){if(!selectedBrand.value)return;brandStep.value=false;await nextTick();scrollTo('.offer-intake')}
+const demoActive=ref(false)
+async function startSolaraDemo(){demoActive.value=true;text.value=solaraDemoInvitation;opened.value=true;await continueInvitation()}
+defineExpose({startSolaraDemo})
 const started=ref(Boolean(props.model.id))
 function start(){started.value=true;emit('ready')}
 const profile=computed(()=>creatorContext(props.context))
@@ -84,7 +87,7 @@ function evaluate(){
 <div v-show="flowReady">
 <section class="offer-intake"><p class="eyebrow">02 / INVITATION</p><span class="offer-badge">{{_t("示範模式")}}</span><h2>{{_t("把品牌邀約交給 Counter")}}</h2><p>{{_t("貼上 Email、DM 或合作 Brief，我們會先整理合作條件，再由你確認。")}}</p>
 <div class="offer-actions"><button type="button" class="button" @click="opened=true">{{_t("貼上邀約內容")}}</button><button type="button" class="button secondary" @click="upload.click()">{{_t("上傳 Brief")}}</button><button type="button" class="link" @click="edit('product_name')">{{_t("或手動輸入合作條件")}}</button></div><input ref="upload" type="file" hidden accept=".txt,.md,.pdf,.docx" @change="readFile">
-<div v-if="opened" class="offer-paste"><label>{{_t("貼上的邀約內容")}}<textarea v-model="text" rows="8" maxlength="20000" :placeholder="_t(&quot;貼上完整 Email、DM 或合作 Brief…&quot;)"/></label><div class="offer-actions"><button type="button" class="button" :disabled="!text.trim()" @click="parse">{{_t("整理合作條件")}}</button><button type="button" class="link" @click="text=sampleInvitation">{{_t("試用範例邀約")}}</button></div></div><p v-if="message" role="status">{{_t(message)}}</p>
+<div v-if="opened" class="offer-paste"><label>{{_t("貼上的邀約內容")}}<textarea v-model="text" rows="8" maxlength="20000" :placeholder="_t(&quot;貼上完整 Email、DM 或合作 Brief…&quot;)"/></label><div class="offer-actions"><button type="button" class="button" :disabled="!text.trim()" @click="parse">{{_t("整理合作條件")}}</button><button type="button" class="link" @click="text=demoActive?solaraDemoInvitation:sampleInvitation">{{_t("試用範例邀約")}}</button></div></div><p v-if="message" role="status">{{_t(message)}}</p>
 <div v-if="preview" class="offer-preview" aria-live="polite"><h3 tabindex="-1">{{_t("整理完成 ✓")}}</h3><p>{{_t("我們從邀約中找到 {0} 項合作條件，另有 {1} 項需要確認。", [preview.rows.length, _t(preview.uncertainties.length)])}}</p>
 <h4>{{_t("已整理的合作條件")}}</h4><dl class="offer-extracted-grid"><div v-for="row in preview.rows" :key="row.label"><dt><span aria-hidden="true">{{row.status==='partial'?'◐':'✓'}}</span> {{_t(row.label)}} <small v-if="row.status==='partial'">{{_t("（部分明確）")}}</small></dt><dd>{{row.value}}</dd></div></dl><p v-if="!preview.rows.length">{{_t("目前沒有可直接套用的條件。你可以補充邀約文字，或改用手動輸入。")}}</p>
 <div class="offer-uncertain"><h4>{{_t("需要確認 {0}", [_t(preview.uncertainties.length)])}}</h4><p class="review-help">{{_t("需要確認的疑點，不會被視為無限制或安全。")}}</p><article v-for="item in preview.uncertainties" :key="item.key"><h5>⚠ {{_t(item.title)}}</h5><p>{{_t(item.description)}}</p></article></div>

@@ -1,7 +1,7 @@
 <script setup>
 import DealCommunityContext from '../components/DealCommunityContext.vue'
 import {t as _t} from '../localization.js'
-import {ref,computed} from 'vue'
+import {ref,computed,nextTick} from 'vue'
 import {useRoute,useRouter} from 'vue-router'
 import {store,run,save,api,refresh,statusLabels} from '../store.js'
 import Fields from '../components/Fields.vue'
@@ -41,7 +41,12 @@ const more=computed(()=>fields.value.filter(f=>!firstKeys.includes(f.key)&&f.key
 const decisionFields=computed(()=>fields.value.filter(f=>decisionFieldKeys.includes(f.key)))
 const historicalFields=computed(()=>fields.value.filter(f=>historyFieldKeys.includes(f.key)))
 const tab=ref(route.params.mode==='outcome'?'decision':'details'),brandName=ref(''),showBrand=ref(false),showBase=ref(false),base=ref({}),formError=ref(''),savedId=ref(id)
-const offerStarted=ref(Boolean(id))
+const offerStarted=ref(Boolean(id)),assistant=ref(null)
+async function startDemo(){
+ brandName.value='Solara Skin';brandEmail.value='';await saveBrand()
+ if(brandError.value||canonicalBrand(store.data.sponsors.find(s=>s.id===model.value.sponsor_id)?.name)!=='solara skin')return
+ await nextTick();await assistant.value.startSolaraDemo()
+}
 const brandSearch=ref(''),brandEmail=ref(''),brandError=ref(''),flowReady=ref(Boolean(id))
 const validBrand=computed(()=>store.data.sponsors.some(s=>s.id===model.value.sponsor_id))
 const canonicalBrand=value=>String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase()
@@ -108,8 +113,8 @@ const comparisonKeys=[['content_format','內容形式'],['quantity','交付數�
 <div v-if="existing" class="review-summary"><h2>{{_t("已儲存邀約")}}</h2><p>{{_t("核對或修改本次條件後，可重新產生 Counter 建議。")}}</p></div>
 <p v-if="id" class="review-help">{{_t("合作條件 → 找相似案件與看差異 → 採取行動 → 回填結果")}}</p><nav v-if="id" class="tabs" :aria-label="_t(&quot;案件分頁&quot;)"><button v-for="[v,l] in [['details','合作條件'],['compare','過往合作對照'],['decision','判斷與結果'],['history','修改歷程']]" :class="{active:tab===v}" @click="tab=v">{{_t(l)}}</button></nav>
 <template v-if="tab==='details'"><form class="panel" @submit.prevent="submit" novalidate>
-<OfferAssistant :offer="normalized" :base-rules="store.data.base_price_rules" :preferences="store.data.preferences||{}" :model="model" :fields="fields" :risks="risks" :context="store.data.context||{}" :sponsors="store.data.sponsors" @ready="offerStarted=true" @flow="flowReady=$event">
-<template #brand><div class="offer-brand">
+<OfferAssistant ref="assistant" :offer="normalized" :base-rules="store.data.base_price_rules" :preferences="store.data.preferences||{}" :model="model" :fields="fields" :risks="risks" :context="store.data.context||{}" :sponsors="store.data.sponsors" @ready="offerStarted=true" @flow="flowReady=$event">
+<template #brand><div v-if="!id&&!offerStarted" class="demo-invitation"><button type="button" class="button secondary" :disabled="store.loading" @click="startDemo">{{_t('開始 Solara Skin 示範')}}</button><p class="review-help">{{_t('虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。')}}</p></div><div class="offer-brand">
 <label>{{_t('搜尋品牌聯絡人')}}<input v-model="brandSearch" :placeholder="_t('搜尋你的品牌聯絡人…')" maxlength="200"></label>
 <div class="offer-brand-results"><button v-for="sponsor in matchingBrands" :key="sponsor.id" type="button" class="button secondary" :aria-pressed="model.sponsor_id===sponsor.id" @click="selectBrand(sponsor)">{{model.sponsor_id===sponsor.id?'✓ ':''}}{{sponsor.name}}</button></div>
 <p v-if="!matchingBrands.length" class="review-help">{{_t('沒有符合的品牌，可以在下方新增。')}}</p>
