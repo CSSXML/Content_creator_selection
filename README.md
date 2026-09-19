@@ -193,7 +193,7 @@ Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若�
 
 ### 初次登入與前置條件
 
-本頁接受 Supabase Auth 中啟用的 admin，或 `/admin-login` 的環境變數管理者登入。後者不依賴 Supabase 登入或會員驗證碼。按鈕不會執行 `all.sql`、`admin.sql`、清空資料或重設帳密。
+本頁接受 Supabase Auth 中啟用的 admin，或 `/login2` 的環境變數管理者登入。後者不依賴 Supabase 登入或會員驗證碼。按鈕不會執行 `all.sql`、`admin.sql`、清空資料或重設帳密。
 
 缺少 `take_rate_limit`／`consume_challenge` 時，最新 Workers 設定會提供 `AUTH_BOOTSTRAP_LIMITER`（每 Cloudflare 節點 10 次／分鐘的備援限流），圖片數字改用原有 `login_challenges` 的原子條件更新消耗；驗證仍為一次使用。無備援 binding 時拒絕登入，不跳過限流。帳號解析函式也缺少時，可使用管理者 Email 登入。Pages 相容部署不包含此 Workers binding，請先手動套用增補再使用。
 
@@ -204,7 +204,7 @@ Wrangler 直接載入 `server/index.js`；修改後會重新建置。本機若�
 
 ## 環境變數管理者登入
 
-在 Cloudflare Worker Secrets 設定 `admin`（管理者帳號）與 `admin_pass`（密碼），大小寫須完全一致；本機使用同名 `.env` 變數。不要加上 `VITE_` 前綴，不提交真實值。設定後由登入頁點「管理者登入」，或開啟 `/admin-login`。
+在 Cloudflare Worker Secrets 設定 `admin`（管理者帳號）與 `admin_pass`（密碼），大小寫須完全一致；本機使用同名 `.env` 變數。不要加上 `VITE_` 前綴，不提交真實值。首頁與會員登入頁不顯示管理者入口，設定後直接開啟 `/login2`。
 
 此入口直接比對伺服器環境變數，使用 Cloudflare 限流及一小時 HttpOnly、Secure（HTTPS）、SameSite=Strict 簽章 cookie。更換任一環境變數會使既有管理者憑證失效；登出會清除 cookie。它只開放管理功能，不建立或冒用 Supabase 會員 session，也不開放個人案件操作。
 

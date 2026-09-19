@@ -116,7 +116,7 @@ await page.setViewportSize({width:320,height:900})
 await page.screenshot({path:'z/ui-check/database-mobile.png',fullPage:true})
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw new Error('Maintenance mobile overflow')
 fixture.profile.env_admin=true
-await page.goto('http://127.0.0.1:5173/admin-login')
+await page.goto('http://127.0.0.1:5173/login2')
 if(await page.locator('.captcha').count())throw new Error('Env admin depends on member CAPTCHA')
 await page.getByLabel('管理者帳號').fill('fixture-admin')
 await page.getByLabel('密碼',{exact:true}).fill('fixture-password')

@@ -19,7 +19,7 @@ import {store,refresh,loadProfile} from './store.js'
 import './style.css'
 const router=createRouter({history:createWebHistory(),routes:[
  {path:'/',alias:'/index.html',component:Home,meta:{public:true,landing:true}},
- ...['/login','/admin-login','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
+ ...['/login','/login2','/forgot-password','/auth/callback','/set-password'].map(path=>({path,component:Auth,meta:{public:true}})),
  {path:'/dashboard',component:Dashboard},{path:'/reports',component:Dashboard},
  {path:'/community',alias:'/community/discussions',component:Forum,meta:{profileOnly:true}},{path:'/community/members',component:Community,meta:{profileOnly:true}},{path:'/community/events/:eventId',component:EventWorkspace},{path:'/admin/community',component:Forum},
  {path:'/sponsors/:id?',component:Records},
