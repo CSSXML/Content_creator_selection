@@ -12,3 +12,5 @@ Start in My Deals > New Offer > Start Solara Skin demo. The guide is opt-in and 
 Navigation away from a page asks you to save any changes first. Share fields stay unchecked. No raw invitation, contact details or private evaluation are copied to Community. Refreshing a Community draft still clears it, as in the existing workflow.
 
 P10–P12 are pitch explanation and validation slides, not additional demo actions.
+
+Each Community category also has an Open demo draft action beside its primary CTA, available without starting the pitch guide. It fills an explicitly illustrative question, event, collaboration, or event-reflection template and opens a preview. Dates and event URLs remain blank. Existing posts and linked real-event drafts are not overwritten by the fill action. Drafts remain temporary and are never published automatically.

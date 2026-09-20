@@ -1389,7 +1389,11 @@
       "切換示範步驟會離開目前頁面，請先儲存需要保留的修改。繼續？": "切換示範步驟會離開目前頁面，請先儲存需要保留的修改。繼續？",
       "取代目前草稿的標題與內容？": "取代目前草稿的標題與內容？",
       "填入簡報示範草稿": "填入簡報示範草稿",
-      "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。": "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。"
+      "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。": "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。",
+      "開啟示範草稿": "開啟示範草稿",
+      "示範草稿預覽": "示範草稿預覽",
+      "尚未發布。這是示範草稿，不是真實活動或會員心得。": "尚未發布。這是示範草稿，不是真實活動或會員心得。",
+      "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。": "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2779,7 +2783,11 @@
       "切換示範步驟會離開目前頁面，請先儲存需要保留的修改。繼續？": "Switching demo steps leaves this page. Save any changes you want to keep first. Continue?",
       "取代目前草稿的標題與內容？": "Replace the current draft title and text?",
       "填入簡報示範草稿": "Fill pitch demo draft",
-      "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。": "Fills the title and text only. Terms stay unchecked and nothing is published. Illustrative content is labeled."
+      "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。": "Fills the title and text only. Terms stay unchecked and nothing is published. Illustrative content is labeled.",
+      "開啟示範草稿": "Open demo draft",
+      "示範草稿預覽": "Demo draft preview",
+      "尚未發布。這是示範草稿，不是真實活動或會員心得。": "Not published. This is an illustrative draft, not a real event or member experience.",
+      "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。": "Fills illustrative text and related fields without selecting share terms or publishing. Dates and event links stay blank."
     }
   }
 }

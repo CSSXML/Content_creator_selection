@@ -44,6 +44,18 @@ try{
  await page.reload();await page.locator('.offer-brand-step').getByText('✓ Solara Skin',{exact:true}).waitFor()
 
  page.on('dialog',dialog=>dialog.accept())
+ for(const category of ['pricing','event','create_together','experience']){
+  await page.goto('http://127.0.0.1:5173/community?category='+category)
+  await page.getByRole('button',{name:'開啟示範草稿',exact:true}).click()
+  await page.getByRole('heading',{name:'示範草稿預覽',exact:true}).waitFor()
+  if(!(await page.getByLabel('貼文標題',{exact:true}).inputValue()).trim())throw Error('Empty '+category+' draft')
+  if(category!=='pricing'){
+   if(await page.getByLabel('活動形式',{exact:true}).inputValue()!=='offline')throw Error('Invalid event format')
+   if(await page.getByLabel('活動日期（選填）',{exact:true}).inputValue())throw Error('Invented date')
+  }
+ }
+ await page.goto('http://127.0.0.1:5173/offers/'+data.deals[0].id)
+
  await page.getByRole('button',{name:'P7 · 選擇分享到社群'}).click()
  await page.getByRole('button',{name:'填入簡報示範草稿'}).click()
  if(!(await page.getByLabel('貼文標題',{exact:true}).inputValue()).includes('Solara Skin'))throw Error('Missing demo question')
