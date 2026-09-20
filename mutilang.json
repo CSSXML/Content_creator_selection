@@ -1393,7 +1393,24 @@
       "開啟示範草稿": "開啟示範草稿",
       "示範草稿預覽": "示範草稿預覽",
       "尚未發布。這是示範草稿，不是真實活動或會員心得。": "尚未發布。這是示範草稿，不是真實活動或會員心得。",
-      "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。": "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。"
+      "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。": "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。",
+      "你的合作工作空間與創作者社群": "你的合作工作空間與創作者社群",
+      "看懂品牌邀約，": "看懂品牌邀約，",
+      "找到一起創作的人。": "找到一起創作的人。",
+      "在 My Deals 整理合作條件、確認風險，決定下一步；在 Community 交流品牌經驗、探索活動，找人一起創作。": "在 My Deals 整理合作條件、確認風險，決定下一步；在 Community 交流品牌經驗、探索活動，找人一起創作。",
+      "還沒有邀約，也可以從 Community 開始。會員帳號由管理員建立。": "還沒有邀約，也可以從 Community 開始。會員帳號由管理員建立。",
+      "私人工作空間與社群示意": "私人工作空間與社群示意",
+      "接受之前，先問清楚。": "接受之前，先問清楚。",
+      "修改次數、付款時間與授權期限仍待確認。": "修改次數、付款時間與授權期限仍待確認。",
+      "交流經驗，也交流創作點子。": "交流經驗，也交流創作點子。",
+      "「有人和這個品牌合作過嗎？」": "「有人和這個品牌合作過嗎？」",
+      "「有人想一起參加活動、互相拍攝嗎？」": "「有人想一起參加活動、互相拍攝嗎？」",
+      "虛構邀約與提問示意，非真實貼文。": "虛構邀約與提問示意，非真實貼文。",
+      "私人邀約由你保管；分享哪些內容，由你選擇。": "私人邀約由你保管；分享哪些內容，由你選擇。",
+      "找到一起創作的人": "找到一起創作的人",
+      "探索活動、提出拍攝點子、尋找同行或互拍夥伴；對方同意好友邀請後，也能私下討論細節。": "探索活動、提出拍攝點子、尋找同行或互拍夥伴；對方同意好友邀請後，也能私下討論細節。",
+      "帶著邀約，或一個創作點子開始。": "帶著邀約，或一個創作點子開始。",
+      "看清楚合作條件，交流實際經驗，找到能一起創作的人。": "看清楚合作條件，交流實際經驗，找到能一起創作的人。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2787,7 +2804,24 @@
       "開啟示範草稿": "Open demo draft",
       "示範草稿預覽": "Demo draft preview",
       "尚未發布。這是示範草稿，不是真實活動或會員心得。": "Not published. This is an illustrative draft, not a real event or member experience.",
-      "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。": "Fills illustrative text and related fields without selecting share terms or publishing. Dates and event links stay blank."
+      "帶入虛構示範文字與相關欄位，不勾選分享條件、不發布；日期與活動連結保持留白。": "Fills illustrative text and related fields without selecting share terms or publishing. Dates and event links stay blank.",
+      "你的合作工作空間與創作者社群": "Your deal workspace and creator community",
+      "看懂品牌邀約，": "Understand brand offers.",
+      "找到一起創作的人。": "Find people to create with.",
+      "在 My Deals 整理合作條件、確認風險，決定下一步；在 Community 交流品牌經驗、探索活動，找人一起創作。": "Use My Deals to review offer terms, understand risks and decide your next step. Join Community to exchange brand experiences, discover events and find people to create with.",
+      "還沒有邀約，也可以從 Community 開始。會員帳號由管理員建立。": "No offer yet? Start with Community. Member accounts are created by an administrator.",
+      "私人工作空間與社群示意": "Private workspace and community illustration",
+      "接受之前，先問清楚。": "Clarify the terms before accepting.",
+      "修改次數、付款時間與授權期限仍待確認。": "Revision limits, payment timing and usage duration still need confirmation.",
+      "交流經驗，也交流創作點子。": "Exchange experiences and creative ideas.",
+      "「有人和這個品牌合作過嗎？」": "“Has anyone worked with this brand?”",
+      "「有人想一起參加活動、互相拍攝嗎？」": "“Anyone interested in attending an event and filming together?”",
+      "虛構邀約與提問示意，非真實貼文。": "Fictional invitation and illustrative questions, not real posts.",
+      "私人邀約由你保管；分享哪些內容，由你選擇。": "Your offers stay private. You choose what to share.",
+      "找到一起創作的人": "Find people to create with",
+      "探索活動、提出拍攝點子、尋找同行或互拍夥伴；對方同意好友邀請後，也能私下討論細節。": "Explore events, share filming ideas and find people to attend or create with. Discuss details privately after they accept your friend request.",
+      "帶著邀約，或一個創作點子開始。": "Start with an offer or a creative idea.",
+      "看清楚合作條件，交流實際經驗，找到能一起創作的人。": "Understand the terms, exchange experiences and find your next creative collaborator."
     }
   }
 }
