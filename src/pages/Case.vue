@@ -1,4 +1,5 @@
 <script setup>
+import {startPitchDemo,savePitchOffer,isPitchDemo} from '../pitch-demo.js'
 import DealCommunityContext from '../components/DealCommunityContext.vue'
 import {t as _t} from '../localization.js'
 import {ref,computed,nextTick} from 'vue'
@@ -45,7 +46,7 @@ const offerStarted=ref(Boolean(id)),assistant=ref(null)
 async function startDemo(){
  brandName.value='Solara Skin';brandEmail.value='';await saveBrand()
  if(brandError.value||canonicalBrand(store.data.sponsors.find(s=>s.id===model.value.sponsor_id)?.name)!=='solara skin')return
- await nextTick();await assistant.value.startSolaraDemo()
+ startPitchDemo(store.profile.id);await nextTick();await assistant.value.startSolaraDemo()
 }
 const brandSearch=ref(''),brandEmail=ref(''),brandError=ref(''),flowReady=ref(Boolean(id))
 const validBrand=computed(()=>store.data.sponsors.some(s=>s.id===model.value.sponsor_id))
@@ -87,6 +88,7 @@ async function submit(){await run(async()=>{
   if(!parsed.success)throw new Error(parsed.error.issues.map(i=>`${fields.value.find(f=>f.key===i.path[0])?.label||'合作條件'}：${i.message}`).join('；'))
   const row=await save('/data/deals'+(savedId.value?'/'+savedId.value:''),parsed.data,savedId.value?'PUT':'POST')
   savedId.value=row.id
+  if(isPitchDemo(store.profile.id)&&canonicalBrand(store.data.sponsors.find(s=>s.id===row.sponsor_id)?.name)==='solara skin')savePitchOffer(store.profile.id,row.id)
   const data=store.data
   data.deals=scoreDeals([...data.deals.filter(d=>d.id!==row.id),row],{preferences:data.preferences||{},weights:data.personal_weights||data.system_weights,rules:data.base_price_rules,sponsors:data.sponsors,systemRules:data.system_rules})
   await router.replace('/offers/'+row.id)

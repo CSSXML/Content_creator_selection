@@ -1,0 +1,19 @@
+{"kind":"deck","id":"pr/bd095o","name":"Deck"}
+{"kind":"layout","layoutId":"240de719-355d-466b-9c91-a5f2413e00eb","name":"Master","type":"master"}
+{"kind":"layout","layoutId":"f2f8506b-6f5b-4f86-bae6-06b8f8cd14f7","name":"Title Slide","type":"title"}
+{"kind":"slide","id":"sl/ouu3sn","slide":1,"title":"COUNTER / MY DEALS","textShapes":14}
+{"kind":"textbox","id":"sh/hwjq10fu","slide":1,"text":"COUNTER / MY DEALS","textPreview":"COUNTER / MY DEALS","textChars":18,"textLines":1,"bbox":[64,35,850,32]}
+{"kind":"textbox","id":"sh/ut87qlg3","slide":1,"text":"The Solara Skin offer","textPreview":"The Solara Skin offer","textChars":21,"textLines":1,"bbox":[64,89,1150,72]}
+{"kind":"textbox","id":"sh/vuh8zqxo","slide":1,"text":"What should I clarify before saying yes?","textPreview":"What should I clarify before saying yes?","textChars":40,"textLines":1,"bbox":[64,170,1120,45]}
+{"kind":"textbox","id":"sh/8rqpovyx","slide":1,"text":"THE INVITATION","textPreview":"THE INVITATION","textChars":14,"textLines":1,"bbox":[64,260,450,30]}
+{"kind":"textbox","id":"sh/9szqx0fi","slide":1,"text":"US$750","textPreview":"US$750","textChars":6,"textLines":1,"bbox":[64,303,470,80]}
+{"kind":"textbox","id":"sh/mp87mlg7","slide":1,"text":"1 Instagram Reel + 2 Stories","textPreview":"1 Instagram Reel + 2 Stories","textChars":28,"textLines":1,"bbox":[64,393,490,50]}
+{"kind":"textbox","id":"sh/7qh8vqxc","slide":1,"text":"Revisions as needed.\nPayment after the campaign.\nBrand reuse with no clear end date.","textPreview":"Revisions as needed. | Payment after the campaign. | Brand reuse with no clear end date.","textChars":84,"textLines":3,"bbox":[64,458,510,116]}
+{"kind":"textbox","id":"sh/k3qpkby1","slide":1,"text":"COUNTER HELPS YOU ASK","textPreview":"COUNTER HELPS YOU ASK","textChars":21,"textLines":1,"bbox":[659,260,552,30]}
+{"kind":"textbox","id":"sh/l4zqtgfm","slide":1,"text":"How many revision rounds?","textPreview":"How many revision rounds?","textChars":25,"textLines":1,"bbox":[659,313,552,45]}
+{"kind":"textbox","id":"sh/9ojqlsvq","slide":1,"text":"How long can the brand use my content?","textPreview":"How long can the brand use my content?","textChars":38,"textLines":1,"bbox":[659,380,552,78]}
+{"kind":"textbox","id":"sh/8napcnu5","slide":1,"text":"When exactly will I get paid?","textPreview":"When exactly will I get paid?","textChars":29,"textLines":1,"bbox":[659,482,552,45]}
+{"kind":"textbox","id":"sh/nm18j2dk","slide":1,"text":"Optional: ask Community about the brand. You choose what to share.","textPreview":"Optional: ask Community about the brand. You choose what to share.","textChars":66,"textLines":1,"bbox":[64,608,1150,44]}
+{"kind":"textbox","id":"sh/m1s7axcz","slide":1,"text":"Fictional demo invitation","textPreview":"Fictional demo invitation","textChars":25,"textLines":1,"bbox":[64,672,1000,25]}
+{"kind":"textbox","id":"sh/10jqhsve","slide":1,"text":"05","textPreview":"05","textChars":2,"textLines":1,"bbox":[1153,671,65,28]}
+{"kind":"notes","id":"nt/ouu3sn","slide":1,"text":"示範講稿：假設我收到 Solara Skin 的邀約，750 美元換一支 Reel 和兩則 Stories。金額看起來很清楚，但修改次數、授權期限和付款時間沒有說清楚。接下來我用 Counter 整理邀約，確認未知條款，再查看評估與協商建議。如果想了解其他創作者的品牌經驗，也可以自行選擇向 Community 提問。\n現場 demo：My Deals > New Offer > Start Solara Skin demo > 整理合作條件 > 套用並核對 > 確認未知 > 評估 > 儲存。Community 為選用步驟，不會自動公開邀約。\n本頁邀約文字為摘要，並非逐字引用。來源：本專案 src/offer-assistant.js 的 solaraDemoInvitation。品牌與案例為虛構示範，不代表真實客戶或成交紀錄。"}

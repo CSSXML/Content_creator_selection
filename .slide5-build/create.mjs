@@ -1,0 +1,30 @@
+import fs from 'node:fs/promises';
+import {Presentation,PresentationFile} from '@oai/artifact-tool';
+import {resolvePresentationFont,finalizePresentation} from 'file:///C:/Users/user/.codex/plugins/cache/openai-primary-runtime/presentations/26.909.61513/skills/presentations/container_tools/artifact_tool_utils.mjs';
+const root='C:/000/Content_creator_selection';
+const skill='C:/Users/user/.codex/plugins/cache/openai-primary-runtime/presentations/26.909.61513/skills/presentations';
+const font=resolvePresentationFont();
+const p=Presentation.create({slideSize:{width:1280,height:720}});
+const s=p.slides.add();s.background.fill='#F8F6F1';
+function text(t,x,y,w,h,size=26,color='#253A35',bold=false){let a=s.shapes.add({geometry:'textbox',position:{left:x,top:y,width:w,height:h},fill:'none',line:{fill:'none',width:0}});a.text=t;a.text.style={typeface:font,fontSize:size,color,bold,autoFit:'none'};}
+text('COUNTER / MY DEALS',64,35,850,32,18,'#637B69',true);
+text('The Solara Skin offer',64,89,1150,72,52,'#253A35',true);
+text('What should I clarify before saying yes?',64,170,1120,45,28,'#52675E');
+text('THE INVITATION',64,260,450,30,18,'#637B69',true);
+text('US$750',64,303,470,80,62,'#253A35',true);
+text('1 Instagram Reel + 2 Stories',64,393,490,50,27);
+text('Revisions as needed.\nPayment after the campaign.\nBrand reuse with no clear end date.',64,458,510,116,24,'#52675E');
+text('COUNTER HELPS YOU ASK',659,260,552,30,18,'#637B69',true);
+text('How many revision rounds?',659,313,552,45,29,'#253A35',true);
+text('How long can the brand use my content?',659,380,552,78,29,'#253A35',true);
+text('When exactly will I get paid?',659,482,552,45,29,'#253A35',true);
+text('Optional: ask Community about the brand. You choose what to share.',64,608,1150,44,23,'#52675E');
+text('Fictional demo invitation',64,672,1000,25,16,'#68786E');
+text('05',1153,671,65,28,18,'#68786E');
+s.speakerNotes.textFrame.setText('示範講稿：假設我收到 Solara Skin 的邀約，750 美元換一支 Reel 和兩則 Stories。金額看起來很清楚，但修改次數、授權期限和付款時間沒有說清楚。接下來我用 Counter 整理邀約，確認未知條款，再查看評估與協商建議。如果想了解其他創作者的品牌經驗，也可以自行選擇向 Community 提問。\n現場 demo：My Deals > New Offer > Start Solara Skin demo > 整理合作條件 > 套用並核對 > 確認未知 > 評估 > 儲存。Community 為選用步驟，不會自動公開邀約。\n本頁邀約文字為摘要，並非逐字引用。來源：本專案 src/offer-assistant.js 的 solaraDemoInvitation。品牌與案例為虛構示範，不代表真實客戶或成交紀錄。');
+const candidate=root+'/.slide5-build/candidate.pptx';
+await(await PresentationFile.exportPptx(p)).save(candidate);
+await finalizePresentation({workspaceDir:root,candidatePath:candidate,finalPath:root+'/output/pitch/Counter-Slide-05.pptx',pythonExecutable:'C:/Users/user/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',integrityValidatorPath:skill+'/container_tools/inspect_presentation_package_integrity.py',layoutValidatorPath:skill+'/container_tools/inspect_presentation_layout_geometry.py',layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-heading-fit'],explicitTotalSlideCount:1,fontPolicy:{basis:'design',families:[font]},verifyArtifactToolImport:true,receiptPath:root+'/.slide5-build/validation.json'});
+const png=await p.export({slide:s,format:'png',scale:1});await fs.writeFile(root+'/output/pitch/Counter-Slide-05.png',new Uint8Array(await png.arrayBuffer()));
+console.log('Created slide 5');
+

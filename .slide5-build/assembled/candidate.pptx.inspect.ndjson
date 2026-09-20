@@ -1,0 +1,39 @@
+{"kind":"deck","id":"pr/06xkyy","name":"Deck"}
+{"kind":"layout","layoutId":"9e94bf20-dd35-4446-8e67-866ca4ff5336","name":"Master","type":"master"}
+{"kind":"layout","layoutId":"d8990516-381e-4717-8b15-a422f83ef15a","name":"Title Slide","type":"title"}
+{"kind":"slide","id":"sl/q283f7","slide":1,"title":"Slide 1","textShapes":0}
+{"kind":"image","id":"im/ozmxsn2d","slide":1,"name":"","alt":"Counter slide 1: P1.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/q283f7","slide":1,"text":"Source: P1.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/6p4w5e","slide":2,"title":"Slide 2","textShapes":0}
+{"kind":"image","id":"im/4zax4z6p","slide":2,"name":"","alt":"Counter slide 2: P2.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/6p4w5e","slide":2,"text":"Source: P2.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/v8d3cx","slide":3,"title":"Slide 3","textShapes":0}
+{"kind":"image","id":"im/ni5s7i1k","slide":3,"name":"","alt":"Counter slide 3: P3.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/v8d3cx","slide":3,"text":"Source: P3.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/3353th","slide":4,"title":"Slide 4","textShapes":0}
+{"kind":"image","id":"im/p8ni5872","slide":4,"name":"","alt":"Counter slide 4: P4.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/3353th","slide":4,"text":"Source: P4.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/eg9d4w","slide":5,"title":"Slide 5","textShapes":0}
+{"kind":"image","id":"im/na14z2p0","slide":5,"name":"","alt":"Counter slide 5: P5.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/eg9d4w","slide":5,"text":"Source: P5.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/1bt5py","slide":6,"title":"Slide 6","textShapes":0}
+{"kind":"image","id":"im/itc72lkv","slide":6,"name":"","alt":"Counter slide 6: P6.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/1bt5py","slide":6,"text":"Source: P6.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/54ogn0","slide":7,"title":"Slide 7","textShapes":0}
+{"kind":"image","id":"im/4bmxwbq1","slide":7,"name":"","alt":"Counter slide 7: P7.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/54ogn0","slide":7,"text":"Source: P7.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/wf9bwi","slide":8,"title":"Slide 8","textShapes":0}
+{"kind":"image","id":"im/xgj218zm","slide":8,"name":"","alt":"Counter slide 8: P8.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/wf9bwi","slide":8,"text":"Source: P8.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/yeecjx","slide":9,"title":"Slide 9","textShapes":0}
+{"kind":"image","id":"im/zaho7e9o","slide":9,"name":"","alt":"Counter slide 9: P9.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/yeecjx","slide":9,"text":"Source: P9.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/90vjf2","slide":10,"title":"Slide 10","textShapes":0}
+{"kind":"image","id":"im/43m5k7qx","slide":10,"name":"","alt":"Counter slide 10: P10.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/90vjf2","slide":10,"text":"Source: P10.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/g999j2","slide":11,"title":"Slide 11","textShapes":0}
+{"kind":"image","id":"im/14be5o36","slide":11,"name":"","alt":"Counter slide 11: P11原.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/g999j2","slide":11,"text":"Source: P11原.png. Original user-selected image preserved. This slide is image-based."}
+{"kind":"slide","id":"sl/fsdbhv","slide":12,"title":"Slide 12","textShapes":0}
+{"kind":"image","id":"im/yh8nyd43","slide":12,"name":"","alt":"Counter slide 12: P12.png","bbox":[0,0,1280,720]}
+{"kind":"notes","id":"nt/fsdbhv","slide":12,"text":"Source: P12.png. Original user-selected image preserved. This slide is image-based."}

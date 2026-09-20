@@ -1372,7 +1372,24 @@
       "修改次數無上限": "修改次數無上限",
       "付款條件不明": "付款條件不明",
       "開始 Solara Skin 示範": "開始 Solara Skin 示範",
-      "虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。": "虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。"
+      "虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。": "虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。",
+      "簡報示範導覽": "簡報示範導覽",
+      "Solara Skin 簡報示範": "Solara Skin 簡報示範",
+      "結束示範導覽": "結束示範導覽",
+      "簡報示範步驟": "簡報示範步驟",
+      "邀約與評估": "邀約與評估",
+      "選擇分享到社群": "選擇分享到社群",
+      "好友與私人留言": "好友與私人留言",
+      "先儲存示範邀約，即可繼續 P7。": "先儲存示範邀約，即可繼續 P7。",
+      "整理邀約、確認未知條款，再評估並儲存；分數依目前個人設定計算。": "整理邀約、確認未知條款，再評估並儲存；分數依目前個人設定計算。",
+      "選擇真實會員；對方同意好友邀請後，才能展示私人留言。": "選擇真實會員；對方同意好友邀請後，才能展示私人留言。",
+      "展示真實活動資訊；沒有活動時保留空白狀態，不建立假活動。": "展示真實活動資訊；沒有活動時保留空白狀態，不建立假活動。",
+      "展示找同行與共同創作的貼文；可填入示範草稿，不會自動發布。": "展示找同行與共同創作的貼文；可填入示範草稿，不會自動發布。",
+      "選擇要分享的條件並查看預覽；可保留報酬不公開。": "選擇要分享的條件並查看預覽；可保留報酬不公開。",
+      "切換示範步驟會離開目前頁面，請先儲存需要保留的修改。繼續？": "切換示範步驟會離開目前頁面，請先儲存需要保留的修改。繼續？",
+      "取代目前草稿的標題與內容？": "取代目前草稿的標題與內容？",
+      "填入簡報示範草稿": "填入簡報示範草稿",
+      "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。": "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。"
     },
     "en": {
       " · 建議調整至 100%；系統會自動正規化。": " · Aim for 100%; weights are normalized automatically.",
@@ -2745,7 +2762,24 @@
       "修改次數無上限": "Unlimited revisions",
       "付款條件不明": "Unclear payment terms",
       "開始 Solara Skin 示範": "Start Solara Skin demo",
-      "虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。": "Fictional example: US$750, 1 Reel + 2 Stories. Creates or reuses your Solara Skin Brand Contact and fills the sample invitation. No offer is saved or Community post published automatically."
+      "虛構案例：US$750，1 Reel＋2 Stories。將建立或沿用你的 Solara Skin 品牌，並帶入示範邀約；不會自動儲存邀約或發布社群貼文。": "Fictional example: US$750, 1 Reel + 2 Stories. Creates or reuses your Solara Skin Brand Contact and fills the sample invitation. No offer is saved or Community post published automatically.",
+      "簡報示範導覽": "Pitch demo guide",
+      "Solara Skin 簡報示範": "Solara Skin pitch demo",
+      "結束示範導覽": "End demo guide",
+      "簡報示範步驟": "Pitch demo steps",
+      "邀約與評估": "Offer and evaluation",
+      "選擇分享到社群": "Choose what to share",
+      "好友與私人留言": "Friends and private messages",
+      "先儲存示範邀約，即可繼續 P7。": "Save the demo offer before continuing to P7.",
+      "整理邀約、確認未知條款，再評估並儲存；分數依目前個人設定計算。": "Review the invitation, confirm unknown terms, evaluate and save. Scores reflect your current profile and settings.",
+      "選擇真實會員；對方同意好友邀請後，才能展示私人留言。": "Choose a real member. Private messages are available after they accept your friend request.",
+      "展示真實活動資訊；沒有活動時保留空白狀態，不建立假活動。": "Browse real events. An empty list means no events have been shared yet.",
+      "展示找同行與共同創作的貼文；可填入示範草稿，不會自動發布。": "Explore collaboration posts. You can fill an illustrative draft without publishing it.",
+      "選擇要分享的條件並查看預覽；可保留報酬不公開。": "Choose terms to share and review the preview. You can leave compensation unchecked.",
+      "切換示範步驟會離開目前頁面，請先儲存需要保留的修改。繼續？": "Switching demo steps leaves this page. Save any changes you want to keep first. Continue?",
+      "取代目前草稿的標題與內容？": "Replace the current draft title and text?",
+      "填入簡報示範草稿": "Fill pitch demo draft",
+      "僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。": "Fills the title and text only. Terms stay unchecked and nothing is published. Illustrative content is labeled."
     }
   }
 }

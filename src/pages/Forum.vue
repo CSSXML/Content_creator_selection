@@ -4,6 +4,7 @@ import {communityCategories,communityCategoryLabels} from '../../shared/communit
 import {useRoute,useRouter} from 'vue-router'
 import {api,store} from '../store.js'
 import {t} from '../localization.js'
+import {isPitchDemo} from '../pitch-demo.js'
 import {takeCommunityShare,sharedPostContent} from '../community-share.js'
 import PublicPostContent from '../components/PublicPostContent.vue'
 import EventParticipation from '../components/EventParticipation.vue'
@@ -15,6 +16,19 @@ import {creatorRoles,roleNotice,roleContextNotice,eventModes} from '../../shared
 const route=useRoute(),router=useRouter()
 const sharing=ref(null),linkedEvent=ref(null),eventQuery=ref(''),eventOptions=ref([]),eventOptionOffset=ref(0),eventOptionMore=ref(false)
 const publicContent=computed(()=>sharedPostContent(form.value?.content||'',sharing.value?.fields||[],t))
+
+const demoActive=computed(()=>isPitchDemo(store.profile.id))
+function fillDemoDraft(){
+ if((form.value.title||form.value.content)&&!confirm(t('取代目前草稿的標題與內容？')))return
+ if(form.value.category==='pricing'){
+  form.value.title='Has anyone worked with Solara Skin?'
+  form.value.content='What was your experience with revisions, payment timing and content usage?\n\n[Fictional Solara Skin demo question.]'
+ }else{
+  form.value.title='Looking for a creator to film skincare content together'
+  form.value.content='Anyone up for filming skincare content together at a pop-up? I would love to exchange ideas and help film each other.\n\n[Illustrative collaboration draft. No event or attendance is confirmed.]'
+ }
+}
+
 const brandExact=ref(route.query.brand_exact==='1')
 const workflows={pricing:{action:'發布貼文',description:'分享合作經驗、報價、條件與協商心得。',empty:'還沒有合作與報價討論，分享你的第一則經驗。',brand:true,roles:true},event:{action:'分享活動',description:'探索並分享創作者活動與機會。',empty:'還沒有活動與機會，分享值得參加的活動吧。',event:true,mode:true},create_together:{action:'尋找創作者',description:'尋找一起參加活動、拍攝內容或合作創作的夥伴。',empty:'還沒有共創貼文，分享你想找的夥伴與創作點子。',event:true,roles:true},experience:{action:'分享體驗',description:'分享活動實際體驗，幫助其他創作者了解活動。',empty:'還沒有活動經驗，分享你參加後的收穫與心得。',event:true,mode:true,roles:true}}
 const workflow=computed(()=>workflows[filter.value])
@@ -50,7 +64,7 @@ onMounted(()=>run(async()=>{if(store.profile.env_admin)return loadReports();if(t
  <label>{{t('貼文分類')}}<select :aria-label="t('貼文分類')" v-model="form.category" :disabled="!!sharing||(editing&&form.category==='event')"><option v-for="(label,key) in categories" :value="key">{{t(label)}}</option></select></label><p class="review-help">{{t(communityCategories[form.category].description)}}</p>
  <div v-if="['create_together','experience'].includes(form.category)" class="event-link-picker"><EventReference v-if="form.event_post_id" :key="form.event_post_id" :event-id="form.event_post_id"/><button v-if="form.event_post_id" type="button" class="link" @click="form.event_post_id=null">{{t('移除活動連結')}}</button><label>{{t('搜尋要關聯的活動（選填）')}}<input v-model="eventQuery" maxlength="160"></label><button type="button" class="button secondary" @click="run(()=>searchEvents())">{{t('搜尋可關聯活動')}}</button><ul><li v-for="event in eventOptions" :key="event.id"><button type="button" class="link" @click="selectEvent(event)">{{event.event_name||event.title}} · {{event.event_date}} · {{event.location}}</button></li></ul><div class="form-actions"><button v-if="eventOptionOffset" type="button" @click="run(()=>searchEvents(eventOptionOffset-20))">{{t('上一頁')}}</button><button v-if="eventOptionMore" type="button" @click="run(()=>searchEvents(eventOptionOffset+20))">{{t('下一頁')}}</button></div><label>{{t('時間與集合安排')}}<input v-model="form.availability" maxlength="200"></label><label>{{t('共創／內容類型（選填）')}}<input v-model="form.content_type" maxlength="160"></label></div>
  <details><summary>{{t('交流角色（輔助資訊）')}}</summary><CreatorRoles v-model="form.creator_roles" :disabled="busy"/></details><label>{{t('品牌名稱（選填）')}}<input v-model="form.brand_name" maxlength="160"></label>
- <label>{{t('貼文標題')}}<input v-model="form.title" required maxlength="160"></label><label>{{t('分享內容')}}<textarea v-model="form.content" :required="!sharing" maxlength="6000" rows="5"></textarea></label>
+ <div v-if="demoActive&&((sharing&&form.brand_name==='Solara Skin')||form.category==='create_together')" class="demo-draft-actions"><button type="button" class="button secondary" @click="fillDemoDraft">{{t('填入簡報示範草稿')}}</button><p class="review-help">{{t('僅填入標題與文字，不勾選分享條件、不發布。示範內容會明確標示。')}}</p></div><label>{{t('貼文標題')}}<input v-model="form.title" required maxlength="160"></label><label>{{t('分享內容')}}<textarea v-model="form.content" :required="!sharing" maxlength="6000" rows="5"></textarea></label>
  <div v-if="form.category!=='pricing'" class="forum-fields"><label>{{t('活動名稱（選填）')}}<input v-model="form.event_name" maxlength="160"></label><label>{{t('活動形式')}}<select :aria-label="t('活動形式')" v-model="form.event_mode"><option v-for="(label,key) in eventModes" :value="key">{{t(label)}}</option></select></label><label>{{t('活動日期（選填）')}}<input type="date" v-model="form.event_date"></label><label>{{t('城市／線上（選填）')}}<input v-model="form.location" maxlength="200"></label><label>{{t('主辦方（選填）')}}<input v-model="form.organizer" maxlength="200"></label><label>{{t('活動連結（選填）')}}<input type="url" v-model="form.event_url" maxlength="1000" placeholder="https://"></label></div>
  <section v-if="sharing" class="share-review"><h3>{{t('選擇要公開的合作條件')}}</h3><p>{{t('只有勾選的條件會加入貼文。請核對並移除敏感資訊；私人原文、聯絡資料與評估不會帶入。')}}</p><div v-for="field in sharing.fields" :key="field.key" class="share-field"><label class="check-label"><input type="checkbox" v-model="field.selected">{{t('分享{0}',[t(field.label)])}}</label><label>{{t(field.label)}}<input v-model="field.value" maxlength="1000"></label></div><p v-if="!sharing.fields.length">{{t('沒有預填合作條件，請自行撰寫貼文。')}}</p><section class="public-preview" :aria-label="t('公開內容預覽')"><h3>{{t('公開內容預覽')}}</h3><p class="review-help">{{t('發布後，所有登入會員會看到以下內容。')}}</p><span class="badge">{{t(categories[form.category])}}</span><h4>{{form.title||t('貼文標題')}}</h4><p v-if="form.brand_name">{{form.brand_name}}</p><PublicPostContent :content="publicContent"/><p v-if="!publicContent.trim()" class="review-help">{{t('撰寫內容或勾選要分享的條件，預覽就會出現在這裡。')}}</p></section><small>{{t('此草稿只暫存在目前頁面，重新整理或離開後不會保留。')}}</small></section>
  <div class="form-actions"><button class="button" :disabled="!form.title.trim()||!publicContent.trim()">{{t('保存貼文')}}</button><button type="button" class="link" @click="form=null;sharing=null">{{t('取消')}}</button></div></fieldset></form></section>

@@ -1,6 +1,8 @@
 <script setup>
 import {t as _t} from './localization.js'
 import {computed,ref,watch} from 'vue'
+import PitchDemoGuide from './components/PitchDemoGuide.vue'
+import {endPitchDemo} from './pitch-demo.js'
 import LanguageSwitch from './components/LanguageSwitch.vue'
 import {useRoute,useRouter} from 'vue-router'
 import {store,api,run} from './store.js'
@@ -10,7 +12,7 @@ const area=computed(()=>route.path.startsWith('/admin')?'admin':route.path.start
 const showNewOffer=computed(()=>area.value==='deals'&&!store.profile?.env_admin&&!/^\/(?:(?:offers|deals)\/new\/?|sponsors(?:\/.*)?|reports\/?|settings\/(?:base-price|weights?|note-categories)\/?)$/.test(route.path))
 watch(()=>route.fullPath,()=>{menuOpen.value=false})
 const links=[['/dashboard','邀約清單','◫'],['/offers/new','新增邀約','＋'],['/sponsors','廠商通訊錄','◎'],['/reports','合作報表','▥']]
-async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});const destination=store.profile?.env_admin?'/login2':'/login';store.data=null;store.profile=null;store.notice='';await router.replace(destination)})}
+async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});const destination=store.profile?.env_admin?'/login2':'/login';endPitchDemo();store.data=null;store.profile=null;store.notice='';await router.replace(destination)})}
 </script>
 <template>
  <div :class="['shell',{auth:route.meta.public,landing:route.meta.landing}]">
@@ -33,7 +35,7 @@ async function logout(){await run(async()=>{await api('/auth/logout',{method:'PO
    <div v-if="store.error" class="alert error" role="alert">{{_t(store.error)}}<button @click="store.error=''" :aria-label="_t(&quot;關閉錯誤&quot;)">×</button></div>
    <div v-if="store.notice" class="alert success" role="status">{{_t(store.notice)}}</div>
    <div v-if="!route.meta.public&&area==='deals'" class="area-intro"><span class="area-privacy">{{_t('私人工作空間')}}</span><p>{{_t('評估品牌邀約、追蹤合作條件，做出有依據的決策。')}}</p></div>
-   <RouterView :key="route.fullPath" />
+   <PitchDemoGuide/><RouterView :key="route.fullPath" />
    <div v-if="store.loading" class="loading-bar" :aria-label="_t(&quot;處理中&quot;)"></div>
   </main>
  </div>
