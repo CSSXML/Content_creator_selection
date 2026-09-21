@@ -49,7 +49,7 @@ try{
  for(const category of ['pricing','event','create_together','experience']){
   await page.goto('http://127.0.0.1:5173/community?category='+category)
   await englishOnly();await page.getByRole('button',{name:"Open demo draft",exact:true}).click()
-  await page.getByRole('heading',{name:"Demo draft preview",exact:true}).waitFor()
+  if(category==='pricing'){if(await page.locator('.share-field').count()!==4)throw Error('Missing direct demo share terms');if(await page.locator('.share-field input[type=checkbox]:checked').count())throw Error('Demo selected private terms')}else await page.getByRole('heading',{name:"Demo draft preview",exact:true}).waitFor()
   if(!(await page.getByLabel("Post title",{exact:true}).inputValue()).trim())throw Error('Empty '+category+' draft')
   if(category!=='pricing'){
    if(await page.getByLabel("Event format",{exact:true}).inputValue()!=='offline')throw Error('Invalid event format')
