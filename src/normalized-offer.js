@@ -57,14 +57,18 @@ export function normalizeOffer(model={},sponsors=[]){
   history:Object.fromEntries(lifecycle.history.map(k=>[k,model[k]??null]))
  }
 }
-export function offerSummary(offer){
+// Localize only system-generated labels, preserving creator/brand text.
+export function offerSummary(offer,translate=v=>v){
+ const timing=offer.timing.description?.split('\n').map(line=>line.replace(/^發布期間[：:]\s*/,translate('發布期間')+': ')).join('\n')
+ const duration=value=>value?.split('\n').map(line=>translate(line)).join('\n')
+
  return [
-  ['合作廠商',offer.brand.name||'待選擇品牌'],['產品名稱',offer.terms.product_name],['交付內容',offer.deliverables.format],
-  ['報酬',offer.compensation.amount===null?null:`${offer.compensation.currency||'幣別待確認'} ${offer.compensation.amount}`],
-  ['Deadline / 時程',[offer.timing.description,offer.timing.draftDate,offer.timing.postingDate].filter(Boolean).join('\n')],
+  ['合作廠商',offer.brand.name||translate('待選擇品牌')],['產品名稱',offer.terms.product_name],['交付內容',offer.deliverables.format],
+  ['報酬',offer.compensation.amount===null?null:`${offer.compensation.currency||translate('幣別待確認')} ${offer.compensation.amount}`],
+  ['Deadline / 時程',[timing,offer.timing.draftDate,offer.timing.postingDate].filter(Boolean).join('\n')],
   ...Object.values(offer.usage).filter(u=>u.exists||u.authorized==='not_authorized').map(u=>[
    `${u.status==='CONFIRMED'?'✓':'◐'} ${u.label}`,
-   u.authorized==='not_authorized'?'目前未授權':`${u.duration||'期限未確認'}${u.feePending?' · 授權費用未定':''}`
+   u.authorized==='not_authorized'?translate('目前未授權'):`${duration(u.duration)||translate('期限未確認')}${u.feePending?' · '+translate('授權費用未定'):''}`
   ])
  ].filter(([,v])=>hasValue(v))
 }

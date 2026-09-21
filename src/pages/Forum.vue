@@ -1,10 +1,10 @@
 <script setup>
-import {ref,onMounted,computed,nextTick} from 'vue'
+import {ref,onMounted,computed,nextTick,watch} from 'vue'
 import {communityCategories,communityCategoryLabels} from '../../shared/community-categories.js'
 import {useRoute,useRouter} from 'vue-router'
 import {api,store} from '../store.js'
 import {t} from '../localization.js'
-import {isPitchDemo} from '../pitch-demo.js'
+import {isPitchDemo,demoCategory} from '../pitch-demo.js'
 import {takeCommunityShare,sharedPostContent} from '../community-share.js'
 import PublicPostContent from '../components/PublicPostContent.vue'
 import EventParticipation from '../components/EventParticipation.vue'
@@ -43,6 +43,7 @@ const hasFilters=computed(()=>!!(brandFilter.value.trim()||eventFilter.value.tri
 const categories=communityCategoryLabels
 const roleFilter=ref(''),brandFilter=ref(typeof route.query.brand==='string'?route.query.brand.slice(0,160):''),eventFilter=ref(''),modeFilter=ref(''),commentRoles=ref([]),commentRoleFilter=ref('')
 const rows=ref([]),filter=ref(Object.hasOwn(communityCategories,route.query.category)?route.query.category:'pricing'),offset=ref(0),more=ref(false),busy=ref(false),error=ref(''),notice=ref('')
+watch(filter,value=>{demoCategory.value=value},{immediate:true})
 const form=ref(null),editing=ref(false),thread=ref(null),comments=ref([]),commentOffset=ref(0),commentMore=ref(false),comment=ref(''),commentId=ref(crypto.randomUUID()),report=ref(null),reason=ref(''),reports=ref([]),reportOffset=ref(0),reportMore=ref(false),showReports=ref(false)
 const call=(action,input={})=>api((store.profile.env_admin?'/admin/forum/':'/forum/')+action,{method:'POST',body:JSON.stringify(input)})
 async function run(fn){if(busy.value)return;busy.value=true;error.value='';notice.value='';try{await fn()}catch(e){error.value=e.message}finally{busy.value=false}}

@@ -8,3 +8,5 @@ export function startPitchDemo(owner){pitchDemo.value={owner,offerId:null};persi
 export function endPitchDemo(){pitchDemo.value=null;persist()}
 export function savePitchOffer(owner,id){if(pitchDemo.value?.owner===owner){pitchDemo.value={owner,offerId:id};persist()}}
 export function isPitchDemo(owner){return !!owner&&pitchDemo.value?.owner===owner}
+
+export const demoCategory=ref('pricing')

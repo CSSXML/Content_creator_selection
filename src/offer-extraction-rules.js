@@ -58,7 +58,7 @@ export function parseEnglishInvitation(raw){
  const feeSentence=sentences.find(s=>/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i.test(s))?.split(/creator fee|compensation|proposed (?:creator )?fee|flat fee|budget|offer/i).slice(1).join(' ')
  const money=feeSentence?.match(/(?:(USD|TWD|EUR|GBP|CAD|AUD)\s*)?([$€£])?\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(USD|TWD|EUR|GBP|CAD|AUD)?/i)
  if(money){values.proposed_amount=Number(money[3].replaceAll(',',''));const currency=money[1]||money[4]||({'€':'EUR','£':'GBP'}[money[2]]);if(currency)values.proposed_currency=currency.toUpperCase();add('報酬',`${values.proposed_currency||'幣別待確認'} ${money[2]||''}${money[3]}`,currency?'explicit':'partial')}
- const benefit=sentences.find(s=>/complimentary products|free products|retail value|at no cost/i.test(s));if(benefit){const amount=benefit.match(/(?:approximately|retail value:?)[^$\d]*\$?([\d,]+)/i)?.[1];values.expected_benefit=amount?`${product&&benefit.includes(product)?product:'免費產品'}（價值約 $${amount}）`:benefit;add('額外效益',values.expected_benefit)}
+ const benefit=sentences.find(s=>/complimentary products|free products|retail value|at no cost/i.test(s));if(benefit){const amount=benefit.match(/(?:approximately|retail value:?)[^$\d]*\$?([\d,]+)/i)?.[1];values.expected_benefit=amount?`${product&&benefit.includes(product)?product:'Complimentary products'} (approximate value $${amount})`:benefit;add('額外效益',values.expected_benefit)}
  // Anchor each date to its own clause, not the first date anywhere in a mixed sentence.
  const launchSentence=sentences.find(s=>/week of.+launch|launch.+week of/i.test(s))
  const launch=dateFrom(launchSentence),launchYear=launch?.label.match(/20\d{2}/)?.[0]
@@ -76,8 +76,8 @@ export function parseEnglishInvitation(raw){
  if(draft?.iso)values.delivery_date=draft.iso
  const timing=[]
  if(launch){add('Launch window','Week of '+launch.label);timing.push('Launch window: Week of '+launch.label)}
- if(publish){add('發布日期',publish.label);timing.push('發布期間：'+publish.label)}
- if(draft||relative){const approximate=relative&&/approximately|about/i.test(relative);add(approximate?'Draft timing':'Draft deadline',draft?.label||relative,approximate?'partial':'explicit');timing.push((approximate?'Draft timing: ':'Draft deadline：')+(draft?.label||relative))}
+ if(publish){add('發布日期',publish.label);timing.push('Posting window: '+publish.label)}
+ if(draft||relative){const approximate=relative&&/approximately|about/i.test(relative);add(approximate?'Draft timing':'Draft deadline',draft?.label||relative,approximate?'partial':'explicit');timing.push((approximate?'Draft timing: ':'Draft deadline: ')+(draft?.label||relative))}
  if(!publish){const vague=sentences.find(s=>/(?:posting|publish|go live|post|content|launch)/i.test(s)&&/(?:around|approximately|sometime|could).*(?:mid-|October|November|December|January|February|March|April|May|June|July|August|September)/i.test(s));if(vague){add('發布時間',vague,'partial');timing.push('Posting timing: '+vague)}}
  if(timing.length)values.other_requirements=[values.other_requirements,...timing].filter(Boolean).join('\n')
  const payment=sentences.find(s=>/\bpayment\b|\bnet\s*(?:30|45|60|90)\b/i.test(s));if(payment){values.payment_terms=payment; if(/\d+\s+days|net\s*\d+/i.test(payment))add('付款條件',payment)}
@@ -89,7 +89,7 @@ export function parseEnglishInvitation(raw){
  const paidDeferred=paidExcluded||Boolean(paidText&&/(?:not currently planning|not (?:currently )?authorized|no paid (?:ads|usage))/i.test(paidText)&&/(?:later|separately|before using|if (?:that|we))/i.test(paidText))
  const paidDuration=!paidDeferred&&paidText&&usageDuration(paid===organic?paidText.slice(paidText.search(/paid social|paid advertising|digital marketing/i)):paidText)
  const paidFeePending=Boolean(!paidDeferred&&paidText&&/(?:fee|pricing|cost)/i.test(paidText)&&/(?:not (?:yet )?(?:finalized|agreed|determined)|to be (?:finalized|agreed|determined|discussed)|tbd|pending|not yet been finalized)/i.test(paidText))
- if(organic||paid){values.license_media=[...(organic?['Organic reposting']:[]),...(paid?[paidDeferred?'Paid: not authorized':'Paid / digital marketing']:[])];values.license_duration=[...(organicDuration?['Organic: '+organicDuration]:[]),...(paidDuration?['Paid: '+paidDuration]:[]),...(paidDeferred?['Paid: not currently authorized']:paid&&organicDuration&&!paidDuration?['Paid: 未定']:[]),...(paidFeePending?['Paid fee: 未定']:[])].join('\n')||undefined;if(paidDeferred)values.ad_usage=false;else if(paid&&/paid social|paid advertising/i.test(paid)&&!/option|would like/i.test(paid))values.ad_usage=true}
+ if(organic||paid){values.license_media=[...(organic?['Organic reposting']:[]),...(paid?[paidDeferred?'Paid: not authorized':'Paid / digital marketing']:[])];values.license_duration=[...(organicDuration?['Organic: '+organicDuration]:[]),...(paidDuration?['Paid: '+paidDuration]:[]),...(paidDeferred?['Paid: not currently authorized']:paid&&organicDuration&&!paidDuration?['Paid: unknown']:[]),...(paidFeePending?['Paid fee: unknown']:[])].join('\n')||undefined;if(paidDeferred)values.ad_usage=false;else if(paid&&/paid social|paid advertising/i.test(paid)&&!/option|would like/i.test(paid))values.ad_usage=true}
  const genericUsage=sentences.find(s=>/usage rights/i.test(s)),genericDuration=usageDuration(genericUsage)
  if(!organic&&!paid&&genericUsage){values.license_media=['Usage rights'];if(genericDuration)values.license_duration=genericDuration;add('授權條件',genericUsage,genericDuration?'explicit':'partial')}
  if(organicDuration)add('Organic usage',organic)
@@ -100,7 +100,7 @@ export function parseEnglishInvitation(raw){
   values.license_media=[...(values.license_media||[]),'Brand-owned sharing']
   const possibleMarketing=/potentially|possibly|maybe|may|could/i.test(sharing)&&/marketing/i.test(sharing)
   if(possibleMarketing)values.license_media.push('Possible marketing')
-  values.license_duration=[values.license_duration,'Organic: 未定',...(possibleMarketing?['Marketing: possible; scope/duration/fee unknown']:[])].filter(Boolean).join('\n')
+  values.license_duration=[values.license_duration,'Organic: unknown',...(possibleMarketing?['Marketing: possible; scope/duration/fee unknown']:[])].filter(Boolean).join('\n')
   add('內容授權',sharing,'partial')
  }
  const website=sentences.find(s=>/\bwebsite\b/i.test(s)&&/feature|use|clip|content/i.test(s))

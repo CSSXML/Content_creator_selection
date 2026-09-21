@@ -14,7 +14,7 @@ describe('natural-language invitation regressions',()=>{
   expect(m.quantity).toBe(5);expect(m.platform).toBe('TikTok, Instagram')
   expect(m.content_format).toContain('1 TikTok video');expect(m.content_format).toContain('1 Instagram Reel');expect(m.content_format).toContain('3 Instagram Story frames')
   expect(m.payment_terms).toContain('within 45 days');expect(m.publish_date).toBe('2026-10-28');expect(m.delivery_date).toBe('2026-10-18')
-  expect(m.license_duration).toContain('Organic: six months');expect(m.license_duration).toContain('Paid: 未定');expect(m.revision_limit).toBeUndefined()
+  expect(m.license_duration).toContain('Organic: six months');expect(m.license_duration).toContain('Paid: unknown');expect(m.revision_limit).toBeUndefined()
   expect(r.uncertainties.map(u=>u.key).sort()).toEqual(['counter_exclusivity','counter_paid_usage','counter_revision'])
   expect(r.rows.find(r=>r.label==='Organic usage').status).toBe('explicit');expect(r.rows.find(r=>r.label==='Paid advertising').status).toBe('partial')
   expect(missingFields(m,termGroups[1])).toEqual([]);expect(missingFields(m,termGroups[2])).toContain('license_duration')
