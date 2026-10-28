@@ -9,7 +9,7 @@ import Weights from '../components/Weights.vue'
 import Rules from '../components/Rules.vue'
 import {contextFields,baseFields,clean} from '../fields.js'
 import {ageBands,audienceText} from '../../shared/audience.js'
-const section=useRoute().params.section
+const settingsRoute=useRoute(),section=settingsRoute.path==='/settings/creator'?'profile':settingsRoute.params.section
 const activity=ref(null),activityError=ref('')
 async function loadActivity(){activityError.value='';try{activity.value=await api('/me/activity')}catch(e){activityError.value=e.message}}
 onMounted(()=>{if(section==='profile')loadActivity()})

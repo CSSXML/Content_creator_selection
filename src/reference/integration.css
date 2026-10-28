@@ -1,0 +1,111 @@
+/* Framework integration only. Visual values live in original.css, copied from the ZIP. */
+html,body,#app{min-height:100%;background:#fff}
+.zip-ui{min-height:100vh;line-height:normal;font-size:14px;font-family:"DM Sans",Arial,sans-serif}
+.zip-ui .main{width:100%;margin-left:0}
+.zip-ui .studio-header nav a{display:block;margin:0;gap:0;font-weight:400;white-space:nowrap}
+.zip-ui .studio-header nav a.router-link-active{background:transparent}
+.zip-ui .studio-header nav a.active{font-weight:500}
+.zip-ui .studio-header .logo{display:block;line-height:normal;font-family:"DM Sans",Arial,sans-serif}
+.zip-ui .studio-content{width:100%}
+.zip-ui .studio-content>.page{padding:0;max-width:none;margin:0}
+.zip-ui .studio-content>.page.narrow{max-width:850px;margin:auto}
+.zip-ui .studio-intro h1{margin:20px auto;font-weight:400}
+.zip-ui .studio-intro em{color:inherit}
+.zip-ui .studio-intro p{margin:12px 0}
+.zip-ui :is(.input-label,.tiny-label){font-weight:400}
+.zip-ui input,.zip-ui select,.zip-ui textarea{margin-top:0;display:block}
+.zip-ui .input-label{margin:18px 0 9px}
+.zip-ui .tiny-label{display:inline-block}
+.zip-ui .black-pill,.zip-ui .outline-pill{display:inline-block;line-height:normal;font-weight:400;text-align:center;text-decoration:none}
+.zip-ui .filters .secondary{min-height:0;line-height:normal}
+.zip-ui button.secondary{color:var(--ink)}
+.zip-ui .studio-content>.reference-content{display:contents}
+.zip-ui .reference-content>#content{padding:0;max-width:none;margin:0}
+.zip-ui .reference-content #detail{max-height:90dvh;overflow:auto}
+.zip-ui .reference-content #detail>button{margin-top:20px}
+.zip-ui .account-panel .reference-captcha{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px}
+.zip-ui .reference-captcha img{max-width:min(240px,100%);height:64px;object-fit:contain}
+.zip-ui .reference-captcha span{font-size:11px;color:var(--muted)}
+.zip-ui .workspace-tools{max-width:1240px;margin:auto;padding:16px 45px 24px;font-size:11px;color:#74786a}
+.zip-ui .workspace-tools summary{cursor:pointer}
+.zip-ui .workspace-tools nav{display:flex;flex-wrap:wrap;margin:18px 0}
+.zip-ui .workspace-tools nav a{padding:8px 12px;font-size:11px}
+.zip-ui .workspace-tools .language-switch{margin-top:16px}
+.zip-ui .workspace-tools:not([open])>*:not(summary){display:none}
+.zip-ui.home-mode .studio-content{max-width:none;padding:0}
+.zip-ui.home-mode .reference-content #content{padding:0}
+.zip-ui.home-mode .home-footer .logo{margin:0}
+.zip-ui.home-mode .workspace-tools{display:none}
+.zip-ui .deal-ribbon b{line-height:normal}
+.zip-ui .deal-note .note-open{display:grid;place-items:center;line-height:normal}
+.zip-ui .deal-note .note-body h3{line-height:normal}
+.zip-ui .deal-note .note-body p{margin:8px 0 0}
+.zip-ui .deal-note .note-next small{display:block}
+.zip-ui .community-hero h1{margin:22px 0}
+.zip-ui .community-hero .black-pill{min-height:0}
+.zip-ui .community-hero+.live-community-note{margin-bottom:25px}
+.zip-ui .forum-page{max-width:none}
+.zip-ui[data-page=community] .studio-content{max-width:1370px}
+.zip-ui .forum-page .community-purposes{display:flex;flex-wrap:wrap;border-bottom:1px solid #e7e9df;padding-bottom:20px;margin-bottom:28px}
+.zip-ui .forum-page .community-purposes button{border:0;background:none;border-radius:30px;padding:10px 13px;font-size:10px;min-height:0;color:#737b69}
+.zip-ui .forum-page .community-purposes button.active{background:#1c211b;color:white}
+.zip-ui .forum-page .community-purposes strong{font-weight:400}
+.zip-ui .forum-page .workflow-intro{display:none}
+.zip-ui .forum-page .forum-post{margin:0;padding:23px 22px;background:#fffefb;border:1px solid #e5e7dc;border-radius:13px}
+.zip-ui .forum-page .forum-post>.post-title{font-size:24px;line-height:1.16;margin:16px 0}
+.zip-ui .forum-page .forum-post>.post-title button{font:inherit;border:0;background:none;text-align:left;padding:0;color:inherit;min-height:0}
+.zip-ui .forum-page .discussion-author strong{display:block}
+.zip-ui .forum-page .discussion-author small{display:block}
+.zip-ui .forum-page .forum-post .public-post-content{font-size:12px;line-height:1.9;color:#6c7564;margin:16px 0 20px}
+.zip-ui .forum-page .forum-post>.form-actions{border-top:1px solid #ebeee2;padding-top:17px;margin-top:20px;gap:14px}
+.zip-ui .forum-page .forum-post>.form-actions button{font-size:10px;min-height:30px}
+.zip-ui .forum-page .forum-post .forum-discussion{grid-column:1/-1}
+.zip-ui .forum-page .community-feed>.empty,.zip-ui .forum-page .community-feed>.form-actions{grid-column:1/-1}
+.zip-ui .forum-page .common-room-aside{padding-top:54px}
+.zip-ui .forum-page .community-feed .badge{font-size:9px}
+.zip-ui .forum-page .demo-composer{background:#eef4d7;border-radius:17px}
+.zip-ui .page:not(.forum-page)>h1,.zip-ui .page:not(.forum-page)>.page-heading h1{font:400 56px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-2px;text-align:center;margin:20px auto}
+.zip-ui .page:not(.forum-page)>.eyebrow{text-align:center;color:#74786a;font-size:9px;margin:25px 0 20px}
+.zip-ui .page:not(.forum-page)>.muted{text-align:center;font-size:12px;margin-bottom:35px}
+.zip-ui .page .panel{border-radius:16px;padding:30px}
+.zip-ui .page .panel h2{font:400 28px/1.2 Georgia,serif}
+.zip-ui .page .button{border-radius:30px;background:#1c211b;border-color:#1c211b;color:#fff;font-size:12px}
+.zip-ui .page .button.secondary{background:transparent;color:#181b18;border-color:#daddd0}
+.zip-ui[data-page=settings] .page>.panel{background:#edf8aa;border:0;padding:40px}
+.zip-ui[data-page=settings] .page>.panel input{background:#faffdf;border-color:#d3dd9e}
+.zip-ui[data-page=settings] .page>.panel h2{font-size:30px}
+.zip-ui .page .form-grid input[type=checkbox]{min-height:0}
+.zip-ui .page.review-page>.panel{background:#e4f0e7}
+.zip-ui .review-summary{background:#e7e0fa;border:0;border-radius:16px}
+.zip-ui .offer-intake{background:#e7e0fa;border:0}
+.zip-ui .offer-evaluation{background:#f1ff87;border:0}
+.zip-ui .page .modal{background:white;max-height:90dvh;overflow:auto}
+.zip-ui .page .form-actions{flex-wrap:wrap}
+.zip-ui .page .table-scroll{max-width:100%;overflow:auto}
+.zip-ui .page .checks input,.zip-ui .page .check-label input{min-height:0}
+.zip-ui .page .account-panel{background:#eef4d7}
+@media(max-width:700px){
+ .zip-ui .studio-header nav{order:3;width:100%;display:flex;justify-content:center;gap:18px;overflow:auto}
+ .zip-ui .studio-header nav a{font-size:10px}
+ .zip-ui .workspace-tools{padding:16px 20px}
+ .zip-ui .page:not(.forum-page)>h1,.zip-ui .page:not(.forum-page)>.page-heading h1{font-size:40px}
+ .zip-ui .page .panel,.zip-ui[data-page=settings] .page>.panel{padding:24px}
+ .zip-ui .forum-page .community-feed{grid-template-columns:1fr}
+ .zip-ui .forum-page .common-room-aside{padding-top:0}
+ .zip-ui .forum-page .community-layout{grid-template-columns:1fr}
+}
+
+.zip-ui .reference-content input::placeholder,.zip-ui .reference-content textarea::placeholder{font-size:inherit}
+.zip-ui .reference-content :is(input,select,textarea){display:inline-block}
+.zip-ui .reference-deal-dialog{max-height:90dvh;overflow:auto}
+.zip-ui .reference-deal-dialog p{overflow-wrap:anywhere}
+.zip-ui .reference-deal-dialog>.secondary{margin-top:18px}
+.zip-ui[data-page=moderation] .forum-page>.live-community-note,.zip-ui[data-page=moderation] .forum-page>.community-purposes,.zip-ui[data-page=moderation] .forum-page>.forum-discovery,.zip-ui[data-page=moderation] .forum-page>.community-layout,.zip-ui[data-page=moderation] .forum-page>.creator-image-note{display:none}
+.zip-ui[data-page=moderation] .forum-page>.panel{max-width:650px;margin:15px auto 0;background:#eef4d7;border:0;border-radius:17px;padding:35px}
+@media(max-width:700px){.zip-ui .hero-top{grid-template-columns:minmax(0,1fr)}.zip-ui .hero-copy{min-width:0}.zip-ui.home-mode .photo-hero h1{font-size:clamp(42px,11vw,64px);overflow-wrap:anywhere}.zip-ui .creator-mosaic{min-width:0;max-width:100%}}
+.zip-ui .forum-page .community-toolbar .community-purposes{margin:0;padding:0;border:0}
+.zip-ui .community-search{margin:0}
+.zip-ui .community-search .search-submit{position:absolute;right:10px;top:1px;font-size:20px;min-height:0;padding:0}
+.zip-ui .forum-page .reference-extra-filters{background:#f6f5f0;padding:20px;border-radius:12px;margin-bottom:24px}
+.zip-ui .forum-page .community-toolbar{margin-top:0}
+@media(max-width:700px){.zip-ui .forum-page .community-toolbar{flex-wrap:wrap}.zip-ui .forum-page .community-search{width:100%}}
