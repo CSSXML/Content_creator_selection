@@ -15,7 +15,7 @@ const links=[['/dashboard','邀約清單','◫'],['/offers/new','新增邀約','
 async function logout(){await run(async()=>{await api('/auth/logout',{method:'POST',body:'{}'});const destination=store.profile?.env_admin?'/login2':'/login';endPitchDemo();store.data=null;store.profile=null;store.notice='';await router.replace(destination)})}
 </script>
 <template>
- <div :class="['shell',{auth:route.meta.public,landing:route.meta.landing}]">
+ <div :class="['shell',{auth:route.meta.public,landing:route.meta.landing}]" :data-section="route.path.split('/')[1] || 'home'">
   <aside v-if="!route.meta.public" :class="['sidebar',{'menu-open':menuOpen}]" @keydown.esc="menuOpen=false">
    <RouterLink class="brand" to="/dashboard"><span class="brand-icon">c.</span> counter<span class="brand-dot">®</span></RouterLink>
    <button class="menu-toggle button secondary" :aria-expanded="menuOpen" aria-controls="workspace-navigation" @click="menuOpen=!menuOpen">{{menuOpen?_t("關閉選單"):_t("☰ 選單")}}</button>

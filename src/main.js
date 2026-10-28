@@ -46,3 +46,5 @@ createApp(App).use(router).mount('#app')
 import './responsive.css'
 
 import './review.css'
+
+import './studio-reference.css'
