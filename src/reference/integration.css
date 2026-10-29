@@ -109,3 +109,31 @@ html,body,#app{min-height:100%;background:#fff}
 .zip-ui .forum-page .reference-extra-filters{background:#f6f5f0;padding:20px;border-radius:12px;margin-bottom:24px}
 .zip-ui .forum-page .community-toolbar{margin-top:0}
 @media(max-width:700px){.zip-ui .forum-page .community-toolbar{flex-wrap:wrap}.zip-ui .forum-page .community-search{width:100%}}
+
+/* Community uses the ZIP's native discussion layout; legacy controls live in dialogs. */
+.zip-ui .reference-community .feed-heading>label,
+.zip-ui .reference-community .feed-tools>label{margin:0}
+.zip-ui .reference-community .community-topics button,
+.zip-ui .reference-community .discussion button,
+.zip-ui .reference-community .feed-tools .textbtn,
+.zip-ui .reference-community .community-side .textbtn{min-height:0}
+.zip-ui .reference-community .community-topics{margin:0;gap:5px}
+.zip-ui .reference-community .community-search input{font-size:10px}
+.zip-ui .reference-community .community-feed>.storage-note{grid-column:1/-1}
+.zip-ui .reference-community .discussion{overflow-wrap:anywhere}
+.zip-ui .reference-community .discussion .post-excerpt{white-space:pre-line}
+.zip-ui .reference-community .community-pagination{display:flex;flex-wrap:wrap;gap:12px;margin:25px 0}
+.zip-ui .reference-community .community-dialog .demo-composer{background:none;border:0;padding:0;margin:0}
+.zip-ui .reference-community .community-dialog>.secondary{margin-top:20px}
+.zip-ui .reference-community .community-dialog em{color:inherit}
+.zip-ui .reference-community .community-dialog .public-post-content{margin:22px 0;font-size:13px;line-height:1.9}
+.zip-ui .reference-community .community-dialog .forum-discussion{margin-top:24px}
+.zip-ui .reference-community .community-dialog .form-actions{flex-wrap:wrap}
+.zip-ui .reference-community .community-dialog .button{border-radius:30px;background:#1c211b;border-color:#1c211b;color:#fff;font-size:11px}
+.zip-ui .reference-community .community-dialog .button.secondary{background:transparent;color:#1c211b}
+.zip-ui .reference-community .community-dialog .share-review{grid-template-columns:1fr}
+.zip-ui .reference-community .community-dialog .share-review>.public-preview{position:static}
+.zip-ui[data-page=moderation] .reference-community>.community-toolbar{display:none}
+
+.zip-ui .reference-community .creator-avatar{white-space:nowrap}
+.zip-ui .reference-community .sidebar-photo{max-width:none}
