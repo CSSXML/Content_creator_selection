@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createRouter,createWebHistory } from 'vue-router'
 import App from './App.vue'
 import Auth from './pages/Auth.vue'
+import ProductDemo from './pages/ProductDemo.vue'
 import ReferenceContent from './pages/ReferenceContent.vue'
 import ReferenceDeals from './pages/ReferenceDeals.vue'
 import ReferenceAccount from './pages/ReferenceAccount.vue'
@@ -21,6 +22,7 @@ import {store,refresh,loadProfile} from './store.js'
 import './style.css'
 const router=createRouter({history:createWebHistory(),scrollBehavior(to){return to.hash?{el:to.hash,behavior:'smooth'}:{top:0}},routes:[
  {path:'/',alias:'/index.html',component:ReferenceContent,meta:{public:true,landing:true,referencePage:'home'}},
+ {path:'/demo/:section?',component:ProductDemo,meta:{public:true,referencePage:'demo'}},
  {path:'/library',component:ReferenceContent,meta:{public:true,referencePage:'library'}},
  {path:'/community/examples',component:ReferenceContent,meta:{public:true,referencePage:'examples'}},
  {path:'/settings',component:ReferenceContent,meta:{referencePage:'settings'}},
@@ -46,7 +48,7 @@ router.beforeEach(async to=>{
   catch(e) {store.error=e.message;return store.profile.role==='admin'?'/admin/database':'/unavailable'}
  }
 })
-router.afterEach(()=>refreshTranslations())
+router.afterEach(to=>{if(to.meta.referencePage!=='demo')refreshTranslations()})
 createApp(App).use(router).mount('#app')
 import './responsive.css'
 
